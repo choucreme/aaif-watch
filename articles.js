@@ -1,6 +1,110 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-11-29",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "MCP",
+      "A2A",
+      "Security"
+    ],
+    "title": "性能比較を測り直し、FastPath障害回復を強化",
+    "summary": "OpenSandboxがRC4 benchmarkの測定誤差とWebSocket障害回復を修正。Agent RouterはGemini batch embeddingを追加。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandboxは、1.3.0-rc.4向けbenchmarkでCPU core数の単位、対象nodeに限定したdensity memory、storageの<code>O_DIRECT</code>、network failure gate、requestごとのstage attribution差分を修正した。同時にFastPathのWebSocket接続失敗時、古いrouteをinvalidateして次回接続を再解決できるようにした。Agent Routerでは<code>gemini-embedding-2</code>向け<code>batchEmbedContents</code>対応がmainへ入った。</p><p><strong>分析：</strong>本日の主題は新機能の量ではなく、agent workloadの性能・障害回復を「誤差を含んだ数字」から「運用判断に使える証拠」へ近づけたことにある。いずれもmain branch上の差分であり、OpenSandbox stable 1.3.0やAgent Routerの次releaseへの収録は未確認のためMEDIUMとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox benchmarkの測定条件を補正：</strong>従来はhost CPU core数の単位やdensity試験で参照するmemory範囲がずれ、storage／networkの失敗を正常値のように集計し得た。修正ではnode scopedなtelemetry snapshot、<code>O_DIRECT</code>を使うstorage測定、network failureを結果へ反映するgate、各request前後の差分としてstage attributionを計算する方式を導入した。rootfs-only restore suiteもKubernetes clientのQPS／Burst、cold restoreの診断、report renderingを補強し、RC4のACK OverlayBD baselineをrepositoryへarchiveした。</p><p><strong>FastPath WebSocketのstale routeを排除：</strong>backend dial failureに加え、client cancellation後にdetached dialが失敗した場合もroute invalidationを完了するtestを追加した。FastPath専用WebSocket clientへdial timeoutとerror observerを適用し、失敗したupstreamをcacheしたまま再試行し続ける経路を閉じる変更である。</p><p><strong>build環境もcluster内へ：</strong>benchmark toolにin-cluster BuildKitによるx86 full-stack image builder subcommandが追加された。測定対象imageをcluster内で同じcatalog／dependency順序から組み立てるため、手元build差分を減らす基盤になる。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>本日確認できたmain差分はblog share cardの著者表示数調整で、protocol、SDK、securityの変更ではない。公開SEP一覧ではSEP-3371の状態表示に揺れが見られたため、canonical repositoryへ反映されるまでは確定事項として扱わない。</li><li><strong>AGENTS.md：</strong>前回基準時刻以降の新規commitは確認できなかった。</li><li><strong>goose：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>agentgateway：</strong>前回以降の重要なcommit／releaseは確認できなかった。</li><li><strong>A2A：</strong>前回以降の新規commit、仕様変更、releaseは確認できなかった。</li><li><strong>Agent Router：</strong>OpenAI互換<code>/v1/embeddings</code>からVertex AIの<code>gemini-embedding-2</code>へ複数inputを送る際、1つのContentへpartsを詰めて1 embeddingへ潰すのではなく、<code>batchEmbedContents</code>で入力ごとに独立したembeddingを返す変換を追加した。全entryで<code>outputDimensionality</code>と<code>autoTruncate</code>を揃え、usageはbatch全体で扱う。</li><li><strong>OpenSandbox：</strong>benchmark correctness、rootfs-only restore診断、RC4 baseline archive、in-cluster BuildKit、FastPath WebSocket route invalidationが中心。新しいstable releaseは確認していない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、Security &amp; Privacy Working Groupでは、前回基準時刻以降の新規commit、新規加入・卒業project、認定変更を確認できなかった。AAIF公式blog／newsにも新規発表を確認していない。</p><p>MCPのSEP tracking pageではSEP-3371がacceptedと表示される一方、canonicalなmainのSEP indexはSEP-3398のみをAcceptedとしている。状態遷移の自動表示とauthoritative fileが一致していない可能性があるため、本記事では「採択済み」と断定しない。標準化を運用へ取り込む際はdashboardのbadgeだけでなく、canonical SEP file、vote記録、reference implementationの3点を確認する必要がある。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>agent sandboxの性能競争は、単純なcreate latencyやdensityの数字から、測定scope、failure gate、cold／warm条件、per-request attributionまで含む再現可能性へ移っている。特に<code>O_DIRECT</code>の有無やmemoryの集計node範囲は、storage cacheや他nodeの余力を性能として数えるかどうかを変える。baseline artifactをcommitへ固定する動きは、回帰判定をrelease engineeringへ組み込む前提になる。</p><p>Agent Routerのbatch embeddingは、provider abstractionがchat completionだけでなくvector pipelineにも広がっている例である。複数inputを1 contentへ結合すると意味もcardinalityも変わるため、gatewayはAPI形状の翻訳だけでなく「1入力＝1embedding」というsemantic contractを守る必要がある。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCと本番前検証では次を追加したい。</p><ul><li>sandbox性能比較は同一node selector、image digest、cold／warm条件、storage cache条件で再実行し、失敗sampleを平均へ混ぜずgateで落とす。</li><li>CPU core数、memory MiB、per-node／cluster-wideの単位をreport schemaへ明記し、upgrade前後でcollectorの意味が変わっていないか確認する。</li><li>WebSocket backendを意図的に停止し、client cancellation後を含めてroute invalidation、再解決時間、連続失敗回数をtraceで確認する。</li><li>embedding batchでは入力数と出力数の一致、順序、dimension、token usage、部分失敗時のretry単位をcontract testへ固定する。</li><li>benchmark用imageはbuilder、source revision、dependency catalog、digestをartifactへ残し、release判定を再現できるようにする。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.0-rc.4 baselineの再測定値と、benchmark修正後にRC3比較の結論が変わるか。</li><li>FastPath WebSocket route invalidation修正のstable 1.3.0収録と、HTTP／SSEを含む共通error observerの回帰。</li><li>Agent RouterのGemini batch embedding対応が次releaseへ入る時期、batch size上限、部分失敗の表現。</li><li>MCP SEP-3371のcanonical status、vote記録、Tier 1 SDK reference implementation。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規加入・卒業projectは本日変更なし。継続監視する。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "OpenSandbox: fix benchmark measurement correctness",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/d5c945720b24ae6255d9dbb6fb03fca54f8ccf5e"
+      ],
+      [
+        "OpenSandbox: harden rootfs-only-restore suite",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/9223a53eacc20590507a2d00955663baa175e5e6"
+      ],
+      [
+        "OpenSandbox: archive 1.3.0-rc.4 ACK OverlayBD baseline",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/89163de7b1551a1eb82b5df09f721c01cee5a0be"
+      ],
+      [
+        "OpenSandbox: add in-cluster BuildKit builder",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/41e6e708a0193d6a8d99844f8cd015605dcb52bb"
+      ],
+      [
+        "OpenSandbox: evict FastPath routes on WebSocket dial failures",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/7c6399eea4517ab4199fd51d8fd88820e5f9e428"
+      ],
+      [
+        "Agent Router: add Gemini 2 batch embeddings",
+        "https://github.com/theagentrouter/agent-router/commit/e9d8099a569fcd703d319d2ae9f3ffdadf919075"
+      ],
+      [
+        "MCP SEP tracking page",
+        "https://plan.modelcontextprotocol.io/seps"
+      ],
+      [
+        "MCP canonical SEP index",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/seps/index.mdx"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Security & Privacy WG",
+        "https://github.com/aaif/wg-security-and-privacy"
+      ],
+      [
+        "AGENTS.md repository",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "goose repository",
+        "https://github.com/aaif-goose/goose"
+      ],
+      [
+        "agentgateway repository",
+        "https://github.com/agentgateway/agentgateway"
+      ],
+      [
+        "A2A repository",
+        "https://github.com/a2aproject/A2A"
+      ]
+    ]
+  },
+  {
     "date": "2026-11-28",
     "level": "HIGH",
     "tags": [
