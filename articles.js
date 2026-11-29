@@ -1,6 +1,106 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-11-30",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
+    ],
+    "title": "TLS復号を必要な通信だけに限定、egress更新をO(1)化",
+    "summary": "OpenSandboxがFast Sandboxのcredential-bound interceptionを既定化。benchmark CLIもAgent運用向け契約を得た。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandboxはFast Sandboxのegress TLS interception既定値を、全対象通信を復号する<code>all</code>から、Credential Vault bindingに一致する通信だけを対象にする<code>credential-bound</code>へ変更した。従来動作は明示的に<code>all</code>を設定すれば利用できる。同時にsubjectごとのnftables dispatchをverdict mapへ移し、追加・削除を全rule再構築からincremental更新へ変えた。</p><p><strong>分析：</strong>これは「資格情報を注入しない通信まで復号しない」という最小介入の既定値への転換である。TLSの機密性境界とegress sidecarの障害半径を狭め、高密度sandboxでsubject数に比例してrule更新時間が伸びる問題も抑えるためHIGHとした。ただし変更はmain branch上であり、stable 1.3.0への収録は未確認である。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>Credential-bound interceptionをdefault-on：</strong>Fast Sandboxでは、Credential Vault bindingと宛先scopeが一致した通信だけをTLS interceptionへadmitする。binding外のHTTPSを一律に復号してから「注入しない」と判断する従来方式と異なり、TLS ClientHello境界で復号対象を絞る。既存環境で<code>all</code>相当を前提に監査・debugしている場合は明示設定が必要になる。</p><p><strong>nftables更新をO(1) dispatchへ：</strong>subject IPから専用chainへの分岐をlinearなrule列ではなくIPv4 verdict mapで管理し、subject削除時も当該entryとchainだけを除去する。大量sandboxの作成・破棄時に全subject ruleを再生成する必要を減らし、IP再利用時に旧ownerのentryが残らないkernel-level testも追加された。</p><p><strong>Benchmark CLIをAgentから合成可能に：</strong><code>opensandbox-bench</code>は全commandで<code>--json</code>を受け、logをstderr、機械可読結果をstdoutへ分離した。exit codeは成功0、usage／infrastructure 1、check failure 2、regression 3、interrupt 130に固定。<code>env up</code>を17個のidempotent stepへ分解し、plan、status、audit、preflight、template、cache、node isolationなどを単独実行できる。Agentが失敗箇所を判断し、該当stepだけ再実行するための運用契約になった。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>local server例のpackage version固定、extension matrixからPostHog Codeを削除、FSIG charterのhandle更新を確認。protocol、SDK、security仕様の変更ではない。</li><li><strong>AGENTS.md：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>goose：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>agentgateway：</strong>前回以降の重要なcommit／releaseは確認できなかった。</li><li><strong>A2A：</strong>partners listへEmbossを追加。仕様、SDK、interoperability contractの変更ではない。</li><li><strong>Agent Router：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>credential-bound既定化、nft verdict map、benchmark CLIのJSON／exit code契約に加え、<code>env plan</code>でpassword、token、API key、secret、DSN等のkeyを自動redactした。<code>--show-secrets</code>で明示解除できるが、free-form文字列は対象外である。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、Security &amp; Privacy Working Groupでは、前回基準時刻以降の新規commit、新規加入・卒業project、認定変更を確認できなかった。AAIF公式blog／newsにも11月29日付の新規発表は確認できない。</p><p>OpenSandboxのOSEP-0023はstatusを<code>implementing</code>のまま維持しつつ、実装済み証拠と残scopeを追記した。default-onになっても提案全体がFinalになったわけではない。機能flagの既定値、OSEPの成熟度、release収録の3つを別々に追う必要がある。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>Agent実行環境のnetwork securityは「すべてを観測可能にする」から「資格情報処理に必要な通信だけを復号する」へ移りつつある。可観測性を理由に全面MITMを既定化すると、sidecar compromise時の閲覧範囲、CA配布、HTTP/2互換性、privacy説明が広がる。credential-bound方式は、policyとcredential scopeを同じadmission判断へ束縛する設計である。</p><p>もう一つの傾向は、運用CLIを人向けtextではなくAgent向けprotocolとして設計することだ。JSON、安定したexit code、idempotent step、dry-run、secret redactionが揃うと、Agentic Opsはlogの自然言語推測ではなく、型のある状態遷移として復旧を自動化できる。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCと本番移行では次を確認したい。</p><ul><li>bindingなしのHTTPSが復号されず、binding追加後だけinterceptionされることをCA／packet capture／audit logで確認する。</li><li>旧<code>all</code>依存のdebug、監査、DLP用途を棚卸しし、既定値変更後の観測欠落をrunbookへ明記する。</li><li>subjectを大量作成・削除してnft update latency、CPU、rule／map数、IP再利用時の旧entry残留を測る。</li><li>automationはexit code 2を検証失敗、3を性能回帰として分岐し、1と同じretry policyを適用しない。</li><li><code>env plan</code>のredactionを過信せず、free-form configや埋込みURLをartifact公開前に追加scanする。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>credential-bound defaultのstable 1.3.0収録とupgrade note。</li><li>HTTP/2、長寿命connection、binding削除時drain、IP再利用に対する残課題。</li><li>nft verdict mapの大規模subject数での更新時間とkernel compatibility。</li><li>benchmark JSON schemaとexit codeの後方互換性、CI／Agent実装例。</li><li>MCP、A2A、AGENTS.md、goose、agentgateway、Agent Router、AAIF governanceは本日実質変更が少ない。継続監視する。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "OpenSandbox: default Fast Sandbox interception to credential-bound",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/a4f445319d4c60894c031fe15e5f4ff829abc750"
+      ],
+      [
+        "OpenSandbox: O(1) nft verdict maps and incremental removal",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/d8c401d358d7a050887a8cbb647ea5fa0fa009a7"
+      ],
+      [
+        "OpenSandbox: atomic benchmark primitives, JSON and exit codes",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/e21032016e52904c3e47b37ac435feeb730f1ce7"
+      ],
+      [
+        "OpenSandbox: redact credential-like Helm values",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/ba5c104476b57be4484b7b98edb91bd6c8a49827"
+      ],
+      [
+        "OpenSandbox: OSEP-0023 implementation status",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/8d8d2859efac5141e1b696b7aa2c8ffc13dabded"
+      ],
+      [
+        "A2A: add Emboss to partners list",
+        "https://github.com/a2aproject/A2A/commit/0e3aa566e1ffe9f04d67dd3eec3048d2e02cc344"
+      ],
+      [
+        "MCP: pin versions in local server examples",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/1f91d4918d3ac1bcba1ecfa06832c2ef1429994c"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Security & Privacy WG",
+        "https://github.com/aaif/wg-security-and-privacy"
+      ],
+      [
+        "AGENTS.md repository",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "goose repository",
+        "https://github.com/aaif-goose/goose"
+      ],
+      [
+        "agentgateway repository",
+        "https://github.com/agentgateway/agentgateway"
+      ],
+      [
+        "Agent Router repository",
+        "https://github.com/theagentrouter/agent-router"
+      ]
+    ]
+  },
+  {
     "date": "2026-11-29",
     "level": "MEDIUM",
     "tags": [
