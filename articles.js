@@ -1,6 +1,102 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-01",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
+    ],
+    "title": "OpenSandbox 1.3.0安定版、非同期Agent処理の境界を固める",
+    "summary": "OpenSandbox 1.3.0が正式公開。Gateway群はBatch API、guardrail、tool call、metricsの失敗境界を修正。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.0 stableがmainへ統合され、platform image、server、CLI、5言語SDKを同じ1.3.0として公開するrelease lineが確定した。Agent RouterはOpenAI互換Batch APIをsingle-backend構成で追加。goose、agentgateway、Agent Routerでは、stream終端、guardrail応答、model名、metrics labelといった非同期・境界処理の修正が入った。</p><p><strong>分析：</strong>本日の共通点は「処理開始後、結果が返るまでの間に状態や識別子を失わない」ことである。長時間Batch、streaming tool call、大きなguardrail mask応答、gateway-issued IDはいずれも同期requestだけでは見えにくい運用境界であり、stable releaseと複数のsecurity／reliability修正を含むためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox 1.3.0 stable：</strong>1.2.1以降と4回のRC、RC後修正を収録した。RootfsOnly snapshotを5 SDKの公開APIへ展開し、Fast Sandboxのcreate hot path、page-cacheを除外するmemory admission、O(1) egress nftables、HMAC由来execd token、Credential Vault、kernel drop telemetryを統合した。互換性上はKubernetes 1.22以上、<code>execd</code>-as-initの既定化、Fast Sandbox egressの<code>credential-bound</code>既定化、旧DevOps route削除、OTLP metric移行を確認する必要がある。</p><p><strong>Agent RouterにOpenAI Batch API：</strong><code>POST/GET /v1/batches</code>、cancel、listを追加し、input fileを保持する単一backendへ処理を固定する。gatewayはbackendとrouting modelをbatch IDへ暗号化して埋め込み、provider IDを外へ出さない。listは<code>model</code>またはgateway-issued cursorでroutingする。一方、multi-backend、非OpenAI translator、JSONL内部model書換え、token usage計測は対象外である。</p><p><strong>失敗を空応答や未mask転送にしない：</strong>gooseはOpenAI streamが<code>[DONE]</code>で終わりfinish reasonを返さない場合でもbuffer中のtool callをemitする。Agent Routerはrequestのmodel名にheader不正文字が含まれる場合、Envoy stream resetによる空500ではなく400を返す。agentgatewayは3MiB超のmask済みconversationが2MiB制限で失敗し、fail-open時に未mask転送され得た経路を、LLM buffer上限32MiBで読むよう修正した。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>Mint／typescript-eslint更新とbot jobのenvironment移行。protocol、SDK、security仕様の差分は確認できなかった。</li><li><strong>AGENTS.md：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>goose：</strong>buffered tool call欠落修正に加え、ACP session infoへactive runを追加、reasoningがoutput-token budgetを消費し切る際のwarning、verified elicitation requester表示、保存theme不正によるstartup crash防止を確認した。</li><li><strong>agentgateway：</strong>guardrail buffer修正、client supplied metric label数の上限、DNS失敗時のhostname／cause表示、MessagesからResponsesへのtyped変換を追加。</li><li><strong>A2A：</strong>partners／integrations listへDSR、crosswalk、ipvolt、Heymを追加。仕様変更ではない。</li><li><strong>Agent Router：</strong>Batch APIとmodel header validationを追加。main差分であり、現行v1.3.0 releaseへの収録は未確認。</li><li><strong>OpenSandbox：</strong>1.3.0 stableに加え、opt-inのcgroup v2 group QoS isolationをmainへ追加。system側とworkload側を分け、CPU weight、memory、PID上限を設定できるが、cgroup v2が利用できない場合はfail openである。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、Security &amp; Privacy Working Groupでは、前回以降の新規commit、新規加入・卒業project、認定変更を確認できなかった。AAIF公式news／blogにも11月30日付の新規発表は確認していない。</p><p>OpenSandbox 1.3.0は、OSEPで段階実装されてきたRootfsOnly、credential-bound interception、execd isolationなどをstable lineへまとめた。proposalの状態だけでなく、release noteのcompatibility sectionと配布artifactの揃い方を採用判定に使う段階へ進んだ。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>Agent基盤は同期RPC中心から、Batch、stream、background run、snapshotへ広がっている。そこで必要になるのは、gatewayがstateを持たずともprovider affinityを維持できるopaque ID、途中終了時にもbuffer済みactionを失わないstream parser、長いconversationを安全に処理するguardrail bufferである。</p><p>observabilityも「labelを増やせる」だけでは不十分で、client supplied値による時系列爆発を制限する必要がある。Agent ID、tool名、session名を無制限labelにするとPrometheusのmemoryとquery性能を破壊するため、cardinality上限はAgentic Opsの基本的な防御になる。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoC／upgradeでは次を確認したい。</p><ul><li>OpenSandbox 1.3.0はKubernetes version、execd init、egress mode、削除route、metric名をupgrade checklistで照合する。</li><li>Batchは作成から完了、cancel、pagination、result file取得までを跨いでbackend affinityとID改ざん拒否を試験する。</li><li>streamが<code>[DONE]</code>だけで終了するmock providerを用意し、最後のtool callが実行履歴へ残ることを確認する。</li><li>guardrailへ2MiB超のconversationを送り、fail-open／fail-closed双方でmask状態とresponse codeを確認する。</li><li>metric labelへ大量のsession／tool値を投入し、series数、drop／overflow表現、alertへの影響を測る。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.0のpackage registry反映、upgrade issue、RC4からのpost-RC修正。</li><li>Agent Router Batch APIの次release収録、暗号化seedのrotation、multi-backend対応。</li><li>agentgateway guardrail buffer拡大によるmemory上限とconcurrent request時の圧力。</li><li>cgroup v2 QoSのfail-open挙動、非root／Landlockとの組合せ、正式release収録。</li><li>AAIF governance、MCP、A2A、AGENTS.mdは本日実質変更が少ない。継続監視する。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "OpenSandbox: 1.3.0 release notes",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/78496c8d8bd60c91cc461c2177ef2f92853b55f1"
+      ],
+      [
+        "OpenSandbox: pin 1.3.0 BOM",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/e56ff0b559f9ab1e2ff71d1075706e611d0a01a3"
+      ],
+      [
+        "OpenSandbox: cgroup v2 group QoS isolation",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/8408f65fbee36f6ffc04f04569ecb8cb3164983f"
+      ],
+      [
+        "Agent Router: OpenAI Batch API",
+        "https://github.com/theagentrouter/agent-router/commit/458af896a44ea1a0012fde636e2d71875759e1f8"
+      ],
+      [
+        "Agent Router: reject invalid model header characters",
+        "https://github.com/theagentrouter/agent-router/commit/102b6e11c2077a23395a136f9e4580004414af97"
+      ],
+      [
+        "goose: emit buffered tool call on DONE",
+        "https://github.com/aaif-goose/goose/commit/61d77abc2ff9e19328e7376b29c541328663cdc1"
+      ],
+      [
+        "agentgateway: bound client supplied metric labels",
+        "https://github.com/agentgateway/agentgateway/commit/131238ca603537775c76456586825f280f00a32f"
+      ],
+      [
+        "agentgateway: use LLM buffer limit for guardrail replies",
+        "https://github.com/agentgateway/agentgateway/commit/10b51cb949144d051fc394821d38b8c1c239371b"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Security & Privacy WG",
+        "https://github.com/aaif/wg-security-and-privacy"
+      ],
+      [
+        "A2A repository",
+        "https://github.com/a2aproject/A2A"
+      ],
+      [
+        "AGENTS.md repository",
+        "https://github.com/agentsmd/agents.md"
+      ]
+    ]
+  },
+  {
     "date": "2026-11-30",
     "level": "HIGH",
     "tags": [
