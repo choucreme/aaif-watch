@@ -1,6 +1,118 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-02",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
+    ],
+    "title": "GatewayをRestricted化、更新停止時間を定量化",
+    "summary": "agentgatewayがRestricted Pod Securityとcallout再試行に対応。OpenSandboxは更新時の停止窓を測る試験を追加。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>agentgatewayはHelm chartの既定security contextをKubernetes Pod Security Standardsの<code>restricted</code> profileへ適合させ、policy calloutへ限定的なretryを追加した。OpenSandboxはSandboxPool、複数Fastlet、<code>firecracker-runtime</code> DaemonSetの更新中に、新規sandbox作成の停止窓と既存sandboxの継続性を測る<code>rollout-disruption</code> suiteを追加した。MCPはSEP sponsor判定を実際の組織構造へ合わせた。</p><p><strong>分析：</strong>本日の共通点は、Agent基盤を「動く」状態から、強制的なセキュリティ基線、外部検査の一時障害、ローリング更新まで含めて運用可能にする変化である。Gatewayと実行基盤の本番導入判断に直結するためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>agentgatewayがRestricted Pod Securityへ：</strong>全chartでPodに<code>runAsNonRoot</code>と<code>seccompProfile: RuntimeDefault</code>、containerに<code>allowPrivilegeEscalation: false</code>、<code>privileged: false</code>、read-only root filesystem、全capability dropを既定設定した。従来は一部chartでseccompが欠け、restricted namespaceへそのまま配置できなかった。今後は例外的なinit／sidecarを追加する側がsecurity contextを明示する必要がある。</p><p><strong>guardrail等のcalloutにretry：</strong>prompt guard、ext_authz、webhookなどのHTTP calloutで、attempt数、backoff、HTTP code、CEL conditionを指定できる。全attemptとbackoffは既定10秒のrequest timeoutを共有し、streaming／gRPC calloutは対象外である。route retryと掛け合わされるため、設定次第では外部guardrailへの呼出回数が乗算される。</p><p><strong>OpenSandboxが更新時の障害を計測：</strong><code>rollout-disruption</code>はcreate成功率、最大停止窓、既存sandboxの生存を、pool rollout、multi-Fastlet co-location、runtime DaemonSet更新で検証する。破壊的操作を含むため<code>--suite all</code>から除外されたopt-in試験で、pending surge storm、stall、timeoutをexit code 2の検証失敗として扱い、rollbackと診断情報を残す。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>SEP sponsor botの対象を<code>steering-committee</code>、<code>maintainers</code>、<code>working-groups</code>へ明示化。Interest Groupはスポンサー資格から外れ、maintainerとWorking Group memberを正しく含める。Events client matrixではpoll／push／webhookのdelivery modeを明記した。protocol wire仕様の変更ではない。</li><li><strong>AGENTS.md：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>goose：</strong>ACPのMCP App Proxy secret比較をconstant-time関数へ統一。Google providerではoutput token上限到達時、途中のtool requestを通常実行せず明示的なtool errorとして扱う。</li><li><strong>agentgateway：</strong>Restricted PSS、HTTP policy callout retry、MCP guardrail metadataのresponse-phase CEL公開、Vertex embedding batch、legacy Completions APIを追加。MCP response policyがrequest時のguardrail判定を参照できるようになった。</li><li><strong>A2A：</strong>前回記事以降の仕様、SDK、release変更は確認できなかった。</li><li><strong>Agent Router：</strong>Anthropicのthinking streamを通常contentへ混ぜず、OpenAI互換の<code>reasoning_content</code>へ出力。signatureとredacted thinkingも<code>thinking_blocks</code>へ保持する。ただしOpenAI形式で返送されたthinkingをAnthropic requestへ復元する経路はfollow-up対象である。</li><li><strong>OpenSandbox：</strong>rollout-disruptionに加え、Jupyter kernel WebSocketをcontextごとに再利用し、到達不能backendへのproxy connect timeoutを約127秒のOS retry任せから10秒へ制限した。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>MCPのSEP sponsor資格そのものを新設した変更ではなく、既存ルールをbotが正しく実行するための対象team修正である。組織再編後にInterest Groupを誤ってスポンサー扱いせず、maintainerとWorking Group memberを漏らさない構成になった。former maintainerをemeritusへ移す文書更新も行われた。</p><p>AAIF Technical Committee、project proposals、Security &amp; Privacy Working Group、新規加入・卒業project、認定については、前回以降の新規変更を確認できなかった。AAIF公式news／Linux Foundation pressにも12月1日付の新規発表は確認していない。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>セキュリティ制御は「失敗したら拒否する／通す」という単純な二択から、retry budget、全体timeout、対象protocol、重複実行の安全性を含む耐障害設計へ移っている。特にguardrailをroute retryと併用すると呼出回数と待ち時間が増えるため、retryは可用性機能であると同時に、コストと障害増幅の制御対象になる。</p><p>実行基盤では、平均create latencyだけでなく、更新中の<code>max_outage_window_ms</code>と既存session継続性がSLO候補になった。Agent workloadは長時間のcode executionやJupyter sessionを持つため、Podが最終的にReadyへ戻るだけでは不十分である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoC／本番導入では次を確認したい。</p><ul><li>restricted namespaceへHelm chartを配置し、標準containerだけでなく追加init／sidecarもPSS admissionを通ることを確認する。</li><li>guardrail backendへ429／503を注入し、全体timeout内のattempt数、backoff、route retryとの乗算、同一requestの重複課金を測る。</li><li>MCP tool callにguardrail判定を付与し、response-phase CELとaccess logの両方で同じmetadataを参照できることを確認する。</li><li>rollout-disruptionは隔離した検証clusterで明示実行し、create停止窓、survivor continuity、rollback成功、pending Pod数をrelease gateへする。</li><li>Jupyterの連続実行中にWebSocket切断と再接続を起こし、別requestのoutput混入、handler残留、session ID不整合がないことを確認する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>agentgatewayのcallout retryが次回releaseへ収録される時期と、per-attempt timeout／gRPC対応。</li><li>Restricted PSS既定化による既存custom sidecar、volume、sysctlとの互換性。</li><li>OpenSandbox rollout-disruptionの基準値、再現可能なrelease gate例、1.3.xへの収録。</li><li>Agent RouterのAnthropic thinkingをrequest側へround-tripするfollow-up。</li><li>MCP team再編後のSEP sponsor実運用と、Events delivery modeの相互運用試験。</li><li>AAIF governance、A2A、AGENTS.mdは本日実質変更が少ない。継続監視する。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "agentgateway: pass restricted Pod Security Standard",
+        "https://github.com/agentgateway/agentgateway/commit/4a26ef2b906843b25c86a7b61ccb0f48f9427fa3"
+      ],
+      [
+        "agentgateway: retry policy for callouts",
+        "https://github.com/agentgateway/agentgateway/commit/07e08e0033d7c0d55c9c23c25dad64b13cc7f256"
+      ],
+      [
+        "agentgateway: expose MCP guardrails metadata to response CEL",
+        "https://github.com/agentgateway/agentgateway/commit/bf9a204f27730600fac15cfd2ab1f19d0b1703a9"
+      ],
+      [
+        "OpenSandbox: rollout-disruption benchmark suite",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/a163b8070276fd2174a12ed06e87f8d820d5c473"
+      ],
+      [
+        "OpenSandbox: make rollout-disruption opt-in and harden CLI",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/7bb2b42406eb97ed8048c9fa22b122eb66d73a35"
+      ],
+      [
+        "OpenSandbox: reuse persistent Jupyter kernel WebSocket",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/3672e65aa9007f8416c20e5b0cfa3bc46a2b2a0f"
+      ],
+      [
+        "OpenSandbox: bound proxy connect timeout",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/e222129251e906e809d9dc161e998f5506abad61"
+      ],
+      [
+        "MCP: align SEP sponsor automation with team structure",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/0a263dea207861ac2366860090f035dfc834b2ca"
+      ],
+      [
+        "MCP: document Events delivery modes",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/fc5ae9668276a3acec47edcc16ef80f2e522c0f9"
+      ],
+      [
+        "goose: constant-time MCP App Proxy secret comparison",
+        "https://github.com/aaif-goose/goose/commit/f9c5a498baa398c610926d92864e14f714b041a1"
+      ],
+      [
+        "goose: handle Google output token limit stops",
+        "https://github.com/aaif-goose/goose/commit/8c075f52d5142f95a274ff8e737705682dd3a7dc"
+      ],
+      [
+        "Agent Router: stream Anthropic thinking with signatures",
+        "https://github.com/theagentrouter/agent-router/commit/bcf7d3883e1e48725de4b48cfc57904698d74941"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Security & Privacy Working Group",
+        "https://github.com/aaif/wg-security-and-privacy"
+      ],
+      [
+        "A2A repository",
+        "https://github.com/a2aproject/A2A"
+      ],
+      [
+        "AGENTS.md repository",
+        "https://github.com/agentsmd/agents.md"
+      ]
+    ]
+  },
+  {
     "date": "2026-12-01",
     "level": "HIGH",
     "tags": [
