@@ -1,6 +1,134 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-03",
+    "level": "HIGH",
+    "tags": [
+      "MCP",
+      "Operations",
+      "Security",
+      "A2A"
+    ],
+    "title": "MCP Eventsの実装差を可視化、Sandbox traceを必須証拠へ",
+    "summary": "MCP Eventsは複数clientへ広がる一方、Final仕様との差が残る。OpenSandboxはtrace欠落を検証失敗に変更。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>MCPのEvents client matrixにEve、Hermes Agent、OpenClaw、Postmanが加わった。ただしEveとOpenClawはFinal仕様の<code>capabilities.extensions[&quot;io.modelcontextprotocol/events&quot;]</code>ではなくdraft時代のtop-level <code>capabilities.events</code>を参照し、Hermesもlegacy handshakeを使う。OpenSandboxはJaegerとOpenTelemetry Collectorを使うin-cluster trace基盤を追加し、trace取得失敗や期待したtrace IDの欠落を検証失敗へ変更した。</p><p><strong>分析：</strong>本日の焦点は、機能の有無ではなく「同じ契約で動き、失敗を証拠として残せるか」である。MCP Eventsは対応clientが増えた一方、Final仕様との相互運用を個別に確かめる段階にある。実行基盤では観測データの欠落を警告で済ませない設計へ進んだためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>MCP Eventsの「対応」は同義ではない：</strong>追加された3 clientはいずれもwebhook系を部分対応するが、poll／pushには未対応である。さらにcapability宣言やsubscribe handshakeがFinal仕様と異なる。matrixのPartial表示だけで採用判断すると、server側がFinal仕様だけを実装した際に接続できない可能性がある。現時点ではdraft互換層を置くか、Final capability、<code>Mcp-Name</code>、delivery modeを組み合わせた相互運用試験が必要である。</p><p><strong>OpenSandboxがtraceをrelease gateへ：</strong>server、ingress、controller、firecracker-runtime、fastlet/proxy、egressを横断するtraceをJaegerへ集約し、<code>trace pull</code>と<code>trace probe</code>で取得・検証できる。以前はJaeger取得失敗や期待traceの欠落がwarningでも試験成功になり得たが、現在はexit code 2で失敗する。観測基盤の障害と実処理の欠落を区別しつつ、証拠がないreleaseを通さない方向である。</p><p><strong>Sandbox egress検知をbounded化：</strong>OpenSandboxはsandbox lifecycleごとに1 detector、10秒window、最大16件のevidence、最大1回の検知という上限付きscan detection coreを追加した。metadata endpoint、管理系port、port fanout、IP fanoutを対象にする。これは検知coreであり、遮断・隔離などのenforcementは呼出側の責任である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>Events client matrixを実装別に整理。Eve、Hermes Agent、OpenClaw、Postmanの対応状況を追加したが、wire仕様自体の変更ではない。Final仕様との差が明示された点が重要である。</li><li><strong>AGENTS.md：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>goose：</strong>shell出力を並行drainし、capture memoryを既定10MiBへ制限。超過分は<code>capture_dropped_bytes</code>で示す。GCP ADC refresh時にfile／metadataの選択元を保持し、session reload後もstructured tool errorを維持する。</li><li><strong>agentgateway：</strong>Responses APIのcustom tool履歴をChat Completionsへ変換する際、共通<code>call_id</code>でtool outputを対応付ける。HTTPSのTLS SNIを<code>destination.hostname</code>としてCELへ公開し、multipart requestで重複した<code>model</code> fieldは拒否する。</li><li><strong>A2A：</strong>前回以降、仕様、SDK、releaseの新規差分は確認できなかった。</li><li><strong>Agent Router：</strong>OpenAI Responses APIをChat Completions経由でAWS Anthropic、Vertex AI、GCP Anthropic等へ橋渡し。OpenAI系backendは明示設定時のみ変換し、native Responsesを既定のまま保つ。Anthropic <code>tool_use</code>直後にtextが来るstreamでもcontent blockを正しく閉じる。</li><li><strong>OpenSandbox：</strong>in-cluster OTel trace、欠落traceのhard failure、bounded egress scan detectionを追加。Chromium MITM CA trustでは既存XDG NSS DBを再利用し、legacy DBによるshadowingを避ける。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF公式news／Linux Foundation pressには前回以降の新規project加入、卒業、Technical Committee、Working Group、認定変更は確認できなかった。AAIFは現在10 project体制で、OpenSandboxを含む4 project追加は10月22日の既報である。Technical Committee、project-proposals、Security &amp; Privacy Working Group、A2A、AGENTS.mdにも本日の新規governance差分はない。</p><p><strong>分析：</strong>MCP Eventsの課題はgovernance上の仕様欠落というより、draft実装からFinal contractへ移るmigration管理である。matrixは「対応」の一語をdelivery mode、capability path、handshakeへ分解した。今後はconformance testや互換期限の明示が標準化の次の焦点になる。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>Agent基盤の境界では、暗黙の推測を排除する実装が増えている。agentgatewayは重複<code>model</code>をどちらか一方として転送せず拒否し、tool outputは<code>call_id</code>で明示的に相関する。Agent RouterもResponsesをbackendごとのChat Completionsへ変換する際、native経路を既定としてopt-in変換にした。互換APIの価値は広がる一方、曖昧な履歴、stream block、model選択が障害点になるためである。</p><p>実行層では、メモリ、証拠、検知状態をboundedにする流れが共通する。gooseは巨大stdoutを無制限に保持せず、OpenSandboxはscan evidenceと検知回数を制限し、traceが取れない試験を成功扱いしない。Agentic Opsは「結果」だけでなく、欠落量、相関ID、trace ID、検知根拠を運用契約へ含める段階に入った。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoC／本番導入では次を確認したい。</p><ul><li>MCP serverをFinal capabilityのみ、draft互換ありの2構成で動かし、Eve、Hermes、OpenClaw、Postmanのsubscribe、webhook配送、再接続、重複配送を比較する。</li><li>OpenSandboxのOTel OFFをcontrol baselineとして保持し、ON時のtrace completeness、collector障害、Jaeger遅延、probe exit codeをrelease gateへ組み込む。</li><li>egress scan検知後の遮断、隔離、alert、sandbox終了を誰が実行するかを明示し、10秒windowとfanout thresholdの誤検知を負荷試験する。</li><li>gooseで10MiB超のstdout／stderrを発生させ、agentが<code>capture_dropped_bytes</code>を見て再取得や要約へ切り替えられるかを確かめる。</li><li>Responses→Chat変換で並列tool call、streaming、tool error、retryを通し、<code>call_id</code>とcontent block indexがend-to-endで保存されるか検証する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>MCP Events clientがFinal extension capabilityと<code>Mcp-Name</code>へ移行する時期、poll／push対応、conformance test。</li><li>OpenSandboxのtrace probeとegress scan detectorが次回releaseへ収録される範囲、enforcement統合、既定threshold。</li><li>gooseの出力切捨てをUI、session export、observabilityが一貫して表示するか。</li><li>agentgatewayとAgent RouterのResponses／Chat変換で、reasoning、parallel tool call、custom tool errorがround-tripできるか。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規加入・卒業project、A2A、AGENTS.mdは本日実質変更なし。継続監視する。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "MCP: add Eve, Hermes Agent and OpenClaw to Events client matrix",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/d1671b88867e0a533e684deadcda3d3db8a41bfa"
+      ],
+      [
+        "MCP: mark Postman Events support",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/18d06a49a4d89b0f9f129e137a4ff5a6ce066625"
+      ],
+      [
+        "goose: bound shell capture memory",
+        "https://github.com/aaif-goose/goose/commit/c56d53e53e3ad917f10c23493b83168c5c13113e"
+      ],
+      [
+        "goose: preserve GCP ADC source during refresh",
+        "https://github.com/aaif-goose/goose/commit/e5bcbf154861e490290f24dbc9e36ae5e39151d8"
+      ],
+      [
+        "goose: preserve structured tool errors across reloads",
+        "https://github.com/aaif-goose/goose/commit/951b97a5dc67ac24f8d03accf25e03042bb19f90"
+      ],
+      [
+        "agentgateway: correlate Responses custom tool history",
+        "https://github.com/agentgateway/agentgateway/commit/65e056618eb4457902d6f06556135a56e992609c"
+      ],
+      [
+        "agentgateway: expose TLS SNI to CEL",
+        "https://github.com/agentgateway/agentgateway/commit/a497c34106ef92ac221e12d1b2e1ebf825ad38df"
+      ],
+      [
+        "agentgateway: reject duplicate multipart model fields",
+        "https://github.com/agentgateway/agentgateway/commit/50bab6d64639dc31a2e6ed86758323f588d496d0"
+      ],
+      [
+        "Agent Router: bridge Responses API to Chat Completions backends",
+        "https://github.com/theagentrouter/agent-router/commit/13728100877ead4de1e5aadfa1d8bc3f68b48ca7"
+      ],
+      [
+        "Agent Router: close Anthropic tool_use block before text",
+        "https://github.com/theagentrouter/agent-router/commit/2e2630b803830e14ef16463054f92a8226691103"
+      ],
+      [
+        "OpenSandbox: wire default in-cluster OpenTelemetry tracing",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/12b298ce174ea6efdb5e8e98640e5a4ed28cab81"
+      ],
+      [
+        "OpenSandbox: fail trace probe on pull or trace-ID failure",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/a4d05f592f408577d7f364d4cd08066c453573d9"
+      ],
+      [
+        "OpenSandbox: bounded egress scan detection core",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/00d1758e8e983825c43096ad84eeabb4ad5d47cb"
+      ],
+      [
+        "OpenSandbox: reuse existing Chromium NSS database",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/7e716a0678a481e23f25472a41f1ea370173c1b9"
+      ],
+      [
+        "AAIF: Four New Projects announcement",
+        "https://aaif.io/news/agentic-ai-foundation-announces-four-new-projects"
+      ],
+      [
+        "Linux Foundation November 2026 newsletter",
+        "https://www.linuxfoundation.org/blog/linux-foundation-newsletter-november-2026"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Security & Privacy Working Group",
+        "https://github.com/aaif/wg-security-and-privacy"
+      ],
+      [
+        "A2A repository",
+        "https://github.com/a2aproject/A2A"
+      ],
+      [
+        "AGENTS.md repository",
+        "https://github.com/agentsmd/agents.md"
+      ]
+    ]
+  },
+  {
     "date": "2026-12-02",
     "level": "HIGH",
     "tags": [
