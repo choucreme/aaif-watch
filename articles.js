@@ -1,6 +1,150 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-04",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "MCP",
+      "Operations",
+      "A2A"
+    ],
+    "title": "MCPRouteの認証空白を閉鎖、OpenEnv 0.16.0公開",
+    "summary": "Agent Routerがpolicy作成前のMCPRoute公開をfail closed化。MCPはopaque token障害時の応答契約を明確化した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>Agent Routerは、MCPRouteのHTTPRouteがEnvoy Gatewayの<code>SecurityPolicy</code>より先に公開され、reconcile中または失敗時に認証なしで到達できる時間窓を修正した。対象はOAuth、API key、ext_authzである。MCPはopaque access tokenの検証ガイドを更新し、<code>active</code>、<code>aud</code>、<code>scope</code>、<code>exp</code>の確認と、introspection基盤障害時は<code>401</code>ではなく<code>5xx</code>を返すことを明記した。</p><p><strong>分析：</strong>共通点は、設定上「認証あり」であることと、data planeが常時それを強制していることを分けて検証する姿勢である。認証filterが存在しない短時間や認可基盤の障害をinvalid credentialとして処理すると、迂回や誤った再認証ループにつながるため、本日はHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>Agent RouterがMCPRouteをfail closed化：</strong>従来はmain HTTPRouteが先に作られ、SecurityPolicyの作成失敗・遅延中でもrouteが到達可能になり、MCP proxyがspec由来の<code>VerifiedJWT</code>を信頼する恐れがあった。修正後はSecurityPolicyとOAuth metadataを先に作成し、policyが消された場合もcontrollerが再作成する。認証を宣言したrouteでpolicy適用前に処理が失敗した場合はmain HTTPRoute自体を削除する。</p><p><strong>MCPがopaque tokenの障害境界を明確化：</strong>authorization serverのSDK／validation APIを第一候補とし、introspectionは選択肢の一つと整理した。introspection endpointの<code>401</code>を含む検証基盤の失敗は、client tokenが無効という意味の<code>401</code>へ変換せず<code>5xx</code>にする。TypeScript／Python SDKのverifierが<code>resource</code>は比較してもtokenの<code>aud</code>を自動確認しない点、C#でもaudience検証が実装者責任となる構成がある点も明記された。</p><p><strong>OpenSandboxがtenantとegress制御を実装へ接続：</strong>前日報告したbounded scan detectorをegress sidecarへ配線し、検知・containment・recoveryの試験を追加した。さらにtenant namespace内のラベル付きConfigMapへAPI key digestを置くproviderを追加し、watchが<code>max_stale_seconds</code>内に確認できない場合は503でfail closedする。API keyは<code>&lt;namespace&gt;.&lt;secret&gt;</code>形式で、別namespaceへdigestをコピーしても有効にならない。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>opaque token検証ガイドを更新。extension client matrixにはagentgateway v1.8.1を追加し、MCP Apps、Enterprise Auth、Skills、Tasksを実機確認済みとして掲載した。一方、Client CredentialsとEventsは未対応欄のままで、stdio targetではTasksに制約が確認されている。</li><li><strong>AGENTS.md：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>goose：</strong>前回以降は依存関係修正が中心で、利用者向けの重要な機能差分は確認できなかった。</li><li><strong>agentgateway：</strong>virtual model targetを参照先routeへpinし、より具体的な別routeによるshadowingを防止。Bedrockへ渡す<code>anthropic-beta</code>をallowlist化し、JWKSに未対応key種別が混在しても利用可能なkeyまで全拒否しないようにした。SPIFFE federationとMessages／Chat Completions間のIR変換も追加した。</li><li><strong>A2A：</strong>仕様、SDK、releaseの新規差分は確認できなかった。</li><li><strong>Agent Router：</strong>MCPRouteの認証fail closed化に加え、Bedrock streamで<code>assistant</code> roleを各deltaへ繰り返す不具合を修正。OpenAI SDKが複数のrole文字列を連結し、次turnを壊す問題を防いだ。</li><li><strong>OpenEnv：</strong>0.16.0を公開。その後mainではDeepSeek Harnessのcompaction headroomを修正し、contextが閾値へ戻ってほぼ毎step再圧縮される挙動を抑えた。後者は0.16.0収録済みとは断定せず、次版候補として扱う。</li><li><strong>Agent Skills／Open Responses：</strong>前回以降の新規commit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>scan detectionのsidecar統合、ConfigMap tenant provider、request bodyのSHA-256 digestを使うopt-in credential exchange、IPv6 upstream authority修正、profile ConfigMap削除時のdefault復帰を追加した。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIFのproject proposal templateで<code>Project Type</code>が必須になった。さらに希望lifecycle stageは単なるoptional preferenceではなく、提出stageをTCが投票対象とし、別stageが適切と判断した場合はいったんdeclineして推奨stageで再提出を求める説明へ変わった。申請者はSandbox／Growth／Impactの選択を、成熟度とpolicy要件に照らして事前に説明する必要がある。</p><p>AAIF Technical Committee、Security &amp; Privacy Working Group、新規加入・卒業project、認定には前回以降の変更を確認できなかった。公式calendarではObservability &amp; Traceability WGの「Agent State, Context, and Reasoning」が12月3日に設定されていたが、公開repository上の新規成果物は確認していない。</p><p><strong>分析：</strong>stage不一致を審査中に書き換えるのではなく再提出で扱うため、proposalの履歴とTC vote対象が明瞭になる一方、申請前のself-assessment精度が重要になる。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>control planeのdesired stateとdata planeのeffective stateの間を、明示的な安全条件で埋める動きが強い。Agent Routerはpolicyが存在するまでrouteを出さず、OpenSandboxはtenant watchの鮮度を確認できなければ503にし、ConfigMap削除時はmemory上の旧profileをdefaultへ戻す。再起動すれば正しくなる状態ではなく、稼働時間に依存せず同じpolicyへ収束することが要件になっている。</p><p>また、API互換層では「変換できる」だけでなく、role、route identity、audience、stream stateを保存する必要がある。agentgatewayのvirtual route pin、Agent Routerのsingle role emission、MCPのaudience検証は、識別情報が変換境界で暗黙に失われる問題への対処である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoC／本番導入では次を確認したい。</p><ul><li>MCPRoute作成時にSecurityPolicy writeを意図的に失敗させ、HTTPRouteが公開されず、既存policy削除後も未認証trafficが通らないことを確認する。</li><li>opaque token introspection endpointへtimeout、500、401を注入し、resource serverがclientへ5xxを返し、invalid tokenの401とmonitoring上も分離できるか確認する。</li><li>ConfigMap tenant providerでwatch停止とstale超過を発生させ、503化、namespace prefix分離、key rotation、ConfigMap削除が期待どおり収束するか試験する。</li><li>OpenSandbox egress scan検知後のcontainmentとrecoveryで、既存connection、DNS、IPv6、OTel metricが復旧するかを測る。</li><li>Bedrock tool-call streamをOpenAI SDKで2 turn実行し、role、tool call、signed reasoningが重複・欠落なくround-tripするか確認する。</li><li>OpenEnv 0.16.0を採用する場合、長contextのHarbor taskでcompaction頻度とtoken消費を測り、mainの修正を含む次版との差を記録する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>Agent RouterのMCPRoute fail-closed修正が次回releaseへ入る時期と、既存clusterへのbackport。</li><li>MCP SDKが<code>aud</code>、<code>scope</code>、<code>exp</code>をどこまで標準検証するか。</li><li>agentgatewayのMCP Events／Client Credentials対応と、extension matrix上の制約更新。</li><li>OpenSandbox scan containment、ConfigMap tenant provider、body digest exchangeの正式release収録と既定値。</li><li>OpenEnvのcompaction修正を含む0.16.x follow-up。</li><li>AAIF proposalのstage再提出運用、TC vote、Working Group成果物。A2A、AGENTS.md、Agent Skills、Open Responsesは本日実質変更が少なく、継続監視する。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "Agent Router: keep authenticated MCPRoute fail closed",
+        "https://github.com/theagentrouter/agent-router/commit/afb6d03a26bd61b6dc2582cf7f612d69119a40d1"
+      ],
+      [
+        "Agent Router: emit assistant role once in Bedrock streams",
+        "https://github.com/theagentrouter/agent-router/commit/f4729b4ff683383d0a0030b9bc87f5994c850a12"
+      ],
+      [
+        "MCP: clarify opaque token validation",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/e1effa02221f6406a7ae04940df16801c9e16351"
+      ],
+      [
+        "MCP: add agentgateway to extension client matrix",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/123a3b3615887ae3d7694fda8adf49eba006b722"
+      ],
+      [
+        "agentgateway: pin virtual targets to referenced model route",
+        "https://github.com/agentgateway/agentgateway/commit/c3edf12b436064e9ad91af14c09d60d651e21c83"
+      ],
+      [
+        "agentgateway: filter Bedrock anthropic-beta values",
+        "https://github.com/agentgateway/agentgateway/commit/cbd248bfb4aaf978a21ad9ee481089bf2eb11ba4"
+      ],
+      [
+        "agentgateway: skip unusable JWKS keys",
+        "https://github.com/agentgateway/agentgateway/commit/c3ead0ec2d3b57aba347629905377055733d9973"
+      ],
+      [
+        "agentgateway: support federated SPIFFE trust domains",
+        "https://github.com/agentgateway/agentgateway/commit/cd0a42b5e816c42b0a4fd012f021e40c7367b69d"
+      ],
+      [
+        "agentgateway: translate Messages and Chat Completions through IR",
+        "https://github.com/agentgateway/agentgateway/commit/37dae5560eea424444400df7545f9052057aff1e"
+      ],
+      [
+        "OpenSandbox: wire sidecar scan detection and recovery",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/6790a3deaf6a10117f3da5a9a2b29109734b0eef"
+      ],
+      [
+        "OpenSandbox: add ConfigMap tenant provider",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/53fa11daafedc18878cb88007c40b73069655e15"
+      ],
+      [
+        "OpenSandbox: opt in to credential exchange body digest",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/edcc21ca590c437fc8d8d8e62158d67573aed7c2"
+      ],
+      [
+        "OpenSandbox: revert profiles when ConfigMap is deleted",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/4e341dbdd86918a08d61bbfae45641044fad17fa"
+      ],
+      [
+        "OpenSandbox: bracket IPv6 upstream endpoints",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/dbf2455000b351953a580df8926d8da723569bf5"
+      ],
+      [
+        "OpenEnv: release 0.16.0",
+        "https://github.com/openenv/OpenEnv/commit/4b877789ce9bcc48c377831f972a4a31f5a0af8f"
+      ],
+      [
+        "OpenEnv: fix repeated DeepSeek Harness compaction",
+        "https://github.com/openenv/OpenEnv/commit/f7a643069b745f9f40824f2408f8f23ce18e4180"
+      ],
+      [
+        "AAIF proposals: require Project Type",
+        "https://github.com/aaif/project-proposals/commit/3cbbd3564672e469bcf065aa8ac1d07e9210fb11"
+      ],
+      [
+        "AAIF proposals: revise lifecycle stage submission",
+        "https://github.com/aaif/project-proposals/commit/d37165b38cc839031d7022a9f7d1684b4392bfa8"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Security & Privacy Working Group",
+        "https://github.com/aaif/wg-security-and-privacy"
+      ],
+      [
+        "AAIF Observability & Traceability Working Group",
+        "https://aaif.io/working-groups/observability-traceability"
+      ],
+      [
+        "A2A repository",
+        "https://github.com/a2aproject/A2A"
+      ],
+      [
+        "AGENTS.md repository",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "Agent Skills repository",
+        "https://github.com/agentskills/agentskills"
+      ],
+      [
+        "Open Responses repository",
+        "https://github.com/openresponses/openresponses"
+      ]
+    ]
+  },
+  {
     "date": "2026-12-03",
     "level": "HIGH",
     "tags": [
