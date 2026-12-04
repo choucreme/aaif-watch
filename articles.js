@@ -1,5 +1,129 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
+{
+  "date": "2026-12-05",
+  "level": "HIGH",
+  "tags": [
+    "MCP",
+    "Operations",
+    "Security",
+    "A2A"
+  ],
+  "title": "OpenSandbox 1.3.1 RC、MCP失敗境界を運用契約へ",
+  "summary": "OpenSandboxが停止窓を1.7ms級へ短縮。agentgatewayはMCPの再試行・4xx・session消失を明示化した。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1-rc.1が公開され、RootfsOnly snapshot取得時の4GiB dirty upperで、外部応答停止を従来約19.9秒から総vCPU pause約1.7msへ縮小した実測をrelease notesに掲載した。agentgatewayはMCP upstreamのtransport failureをretry可能なまま保持し、OpenAPI由来toolのHTTP 4xxを<code>isError: true</code>へ変換する修正を統合した。</p><p><strong>分析：</strong>Agent基盤の可用性評価が、機能の有無から「停止時間」「再試行可能性」「失敗分類」を測れる契約へ移っている。snapshot、session、tool callの途中障害が暗黙の成功や無限待機にならず、automationが次の行動を選べる更新が重なったためHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>OpenSandbox 1.3.1-rc.1：</strong>1.3.0を基準とする最初のpatch RCで、imageは公開する一方、SDK／CLI packageは1.3.1 stableまで保留される。主な差分はzero-stall RootfsOnly capture、W3C traceのserverからFirecracker・egressまでの伝播、壊れたegress policyのdefault-deny、scan検知とpersistent quarantine、body-digest credential exchange、ConfigMap tenant provider、native gRPC ingressである。4GiB writebackのpause-window flushは19.8秒から1.0ms、総pause約1.7msと報告された。</p><p><strong>agentgatewayがMCPの失敗意味を保存：</strong>transport failureを<code>SendError</code>へ平坦化した結果、route retry policyが発火しなかった問題を修正した。stateful sessionがpinしたendpointがserviceから消えた場合は404相当のunknown sessionとしてclientへ再確立を促す。OpenAPI toolではnull query値を送らず、400／401／404／429を成功結果に見せず<code>isError</code>へ反映する。</p><p><strong>Agent Routerが変換境界を補修：</strong>Geminiではtool resultと直後のuser messageを別turnへ分離し、新しいmodelでの400と旧modelでのprompt無視を防いだ。MergeBackends時の共有MCP proxy clusterも認識し、main route以外から同clusterへ到達する経路は500で拒否する。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>仕様repositoryに前回以降の新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md／goose：</strong>重要な新規commit／releaseなし。</li><li><strong>agentgateway：</strong>MCP retry、unknown session、OpenAPI 4xxのerror化に加え、API key budgetをkey hashではなく安定IDへ紐付け、key再生成後も使用量を引き継ぐ移行を追加。Gemini streamingのthought signature保持、Bedrock Claudeのmodel別thinking変換、CEL key単位のin-flight制限、opt-in ML-KEM-1024も入った。</li><li><strong>A2A：</strong>Click依存更新のみで、protocol／SDK機能の実質差分はない。</li><li><strong>Agent Router：</strong>Gemini turn分離とMergeBackends対応を追加。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.1を公開。停止／pause中Docker sandboxへのproxyは即時409、egress policy body超過は拒否、snapshot restore時のresource継承をCLIで選択可能にした。execdはresource sampleを複数consumerで共有し、health成功前に初回metricを準備する。</li><li><strong>OpenEnv：</strong>Harbor build-image処理でDockerfile解析、OCI layer追加、task.toml更新を強化。releaseは前日の0.16.0から変化なし。</li><li><strong>Agent Skills／Open Responses：</strong>重要差分なし。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、Security &amp; Privacy WG、公式newsでは、前回以降の新規project加入・卒業、仕様governance、認定変更を確認できなかった。公開project一覧は引き続き10件である。12月4日のCoding Agents Lunch &amp; Learnはcalendar上で確認したが、新しい標準文書やrepository成果物には結び付いていない。</p><p><strong>分析：</strong>本日の標準化上の焦点は新規policyではなく、既存protocolのerror semanticsをgateway実装で揃えることにある。HTTP 4xx、transport error、unknown sessionを分ける実装は、MCP clientが再試行・session再作成・入力修正を機械的に選ぶ前提になる。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>「同じrequestを再送すべきか」を型として保持する動きが強い。agentgatewayはtransport failureのretryable属性を失わず、endpoint消失はsession再作成へ誘導し、OpenAPI 4xxはtool failureとして返す。OpenSandboxもpaused／stopped状態をtimeoutではなく409で即答する。これらはLLMへ曖昧なtext errorを渡すのではなく、orchestratorが状態遷移を決められる失敗分類である。</p><p>もう一つは、長時間処理の停止窓を平均値ではなくworst-caseに近い実測で扱う流れである。snapshot pre-flush、共有resource sampler、初回metricのreadiness連動により、可用性と観測値の整合をrelease判定へ取り込める。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>MCP upstreamの初回connectionを切断し、retry header付きで次attemptが成功するか。非冪等toolはretry対象から分離する。</li><li>stateful MCP endpointをserviceから除外し、404／unknown session後にclientが新sessionを開始するか。</li><li>OpenAPI toolへ400、401、404、429、空body、binary bodyを返し、すべて期待する<code>isError</code>とcontentを保持するか。</li><li>4GiB dirty upperのRootfsOnly snapshot中に<code>/ping</code>とcommandを連続実行し、pause P99、503件数、trace欠落を測る。</li><li>Gemini tool result直後にuser messageを続け、messageが別turnで保持されるか。streaming Responsesではthought signatureのround-tripも確認する。</li><li>API keyをrotationし、budget使用量が安定IDへ移行されるか。rolling upgrade中は旧replicaが一時的に追加枠を許可し得る既知制約も試験する。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>OpenSandbox 1.3.1 stableでのSDK／CLI package公開、RCの停止窓実測の再現性、upgrade互換性。</li><li>agentgatewayのMCP retry／OpenAPI error修正が次回releaseへ入る時期と非冪等requestの扱い。</li><li>Gemini thought signature修正のMessages streaming経路への拡張。</li><li>ML-KEM-1024のinterop、CPU負荷、fallback telemetry。</li><li>Agent Router MergeBackends修正のrelease収録と、共有clusterへのmain route以外からの到達監査。</li><li>MCP、A2A、AGENTS.md、goose、Agent Skills、Open Responses、AAIF governanceは本日実質変更が少なく、継続監視する。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "OpenSandbox 1.3.1-rc.1 release",
+      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.1"
+    ],
+    [
+      "agentgateway: keep MCP transport failures retryable",
+      "https://github.com/agentgateway/agentgateway/commit/938af815b403a7300e704f1c1fe0503aa03274c9"
+    ],
+    [
+      "agentgateway: preserve OpenAPI query and client error semantics",
+      "https://github.com/agentgateway/agentgateway/commit/90e043c2782478ff4dedd6a042fa9670536bbe3c"
+    ],
+    [
+      "agentgateway: return 404 when pinned MCP endpoint leaves service",
+      "https://github.com/agentgateway/agentgateway/commit/c1178ce194a0f066cd617a7075089d0a9ee5d250"
+    ],
+    [
+      "agentgateway: avoid panic building SSE client",
+      "https://github.com/agentgateway/agentgateway/commit/46c15e238fb651e3659a7aed5ea31bd691f9e6a1"
+    ],
+    [
+      "agentgateway: preserve API key budget across rotation",
+      "https://github.com/agentgateway/agentgateway/commit/88d0e6e6576e40efac390ca091fc89db27688cbc"
+    ],
+    [
+      "agentgateway: preserve Gemini thought signatures in streams",
+      "https://github.com/agentgateway/agentgateway/commit/1204b31401a9fa7f5cd0ef219362ebced35cdf91"
+    ],
+    [
+      "agentgateway: translate Bedrock Claude thinking modes",
+      "https://github.com/agentgateway/agentgateway/commit/6dba98a096044073348fe380441ec903577f2c89"
+    ],
+    [
+      "agentgateway: opt-in ML-KEM-1024",
+      "https://github.com/agentgateway/agentgateway/commit/391cd3a13f9321f93a0bf5ef11445684ccff796f"
+    ],
+    [
+      "Agent Router: split Gemini tool results and following user message",
+      "https://github.com/theagentrouter/agent-router/commit/2631be5128ff02d58ebcd10c1beb0b4a273308ef"
+    ],
+    [
+      "Agent Router: recognize merged MCP proxy clusters",
+      "https://github.com/theagentrouter/agent-router/commit/2412c30ee029e3a8d72072b0cf6cb9b1745de11c"
+    ],
+    [
+      "OpenSandbox: share execd resource samples",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/37a218e4d29e3a63f9965f7c4cb2eabd8d44831a"
+    ],
+    [
+      "OpenSandbox: reject oversized egress policy bodies",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/f19fbceb463f3baa4a81e81113fdedeba1c4dea9"
+    ],
+    [
+      "OpenSandbox: inherit snapshot resources on restore",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/0c4a174c31e11a510b4d13b53b22cbbf733cff1b"
+    ],
+    [
+      "OpenEnv: harden Harbor image building",
+      "https://github.com/openenv/OpenEnv/commit/c19f19e30fc12fda1bc00d098d893e3e806252c1"
+    ],
+    [
+      "A2A dependency update",
+      "https://github.com/a2aproject/A2A/commit/33e0c1a62d5d660673b98b73e6ec81ddd73e287d"
+    ],
+    [
+      "AAIF project list",
+      "https://github.com/aaif"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Security & Privacy Working Group",
+      "https://aaif.io/working-groups/security-privacy"
+    ],
+    [
+      "AAIF News",
+      "https://aaif.io/news"
+    ]
+  ]
+},
   {
     "date": "2026-12-04",
     "level": "HIGH",
