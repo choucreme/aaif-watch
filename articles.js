@@ -1,6 +1,90 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-06",
+  "level": "HIGH",
+  "tags": [
+    "Security",
+    "Operations",
+    "MCP",
+    "A2A"
+  ],
+  "title": "動的mTLSとscan quarantine、Agent運用境界を強化",
+  "summary": "agentgatewayがegress client証明書を実装。OpenSandboxはscan隔離とpool再利用をfail closed化した。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>agentgatewayは、認可済みegress requestへ動的client証明書を選択・付与する実装をmainへ統合した。証明書の期限、CA leaf、clientAuth用途、鍵の整合を検証し、証明書fingerprintを接続poolの同一性へ含める。OpenSandboxは、blocked TCP／UDP sampleからscanを検知し、必要時にsidecar quarantineへ移す管理者制御を統合した。</p><p><strong>分析：</strong>agent runtimeの境界が「送信先を許可する」だけでなく、「どのagent identityで接続したか」「異常な探索をどう封じるか」「cleanup完了前に実行資源を再利用しないか」まで一つの運用契約へ広がっている。誤ったcredential共有やforensic破壊を防ぐ変更が重なったため、本日はHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>agentgatewayのegress client certificate：</strong>Substrate egress policyからclient certificate sourceを選び、取得またはmintした証明書をupstream TLSへ適用する。期限切れ・未発効、CA証明書、clientAuthを許可しないEKU、不正な鍵pairを拒否する。証明書chainのfingerprintをTLS設定のhash／等価比較へ含め、異なるidentityのrequestが同じpool connectionへ合流しないようにした。無効証明書は短いTTLでcacheし、失効・更新の再試行余地も残す。</p><p><strong>OpenSandbox scan admission：</strong>scan検知は既定offで、detect／quarantineを管理者が設定する。tenant requestはsamplingや閾値を上書きできない。Kubernetes／Dockerは最終workload構成を検証し、scan有効時は専用network namespaceを要求する。quarantineではprivileged、NET_ADMIN、NET_RAW、SYS_ADMIN、共有PID namespaceを拒否し、Fast Sandboxもscan有効creationを拒否する。古いegress imageが設定を黙って無視しないよう、mode別readiness endpointを使う。</p><p><strong>pool recycleをcleanup完了まで保留：</strong>OpenSandbox controllerはlive APIをuncached readerで再確認し、task-cleanup finalizer中のBatchSandbox podを再利用しない。削除中は全podを保留し、通常時も明示release済みだけを対象にする。API read errorや壊れたallocation metadataではfail closedし、stale informer cacheや同名sandbox再作成による取り違えを抑える。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>前回記事以降、仕様repositoryの重要な新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md／goose：</strong>重要な新規commit／releaseなし。</li><li><strong>agentgateway：</strong>egress client certificateを実装。証明書identityごとにconnection poolを分離し、証明書の有効性・用途・鍵pairを検証する。UIのmodel名重複に関する案内改善など小規模修正も入ったが、運用上の主差分はmTLSである。</li><li><strong>A2A／Agent Router：</strong>仕様・実装の重要差分は確認できなかった。</li><li><strong>OpenSandbox：</strong>scan detection／quarantineのserver admissionを統合。加えて、isolated overlay検索結果がworkspaceへ誤routeされ、別mountだけにあるfileが欠落したり同名fileのmetadataを誤る問題を修正した。task-cleanup中のpool recycle保留も統合した。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要差分は確認できなかった。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF公式news、Technical Committee、project proposals、Security &amp; Privacy WGでは、前回以降の新規project加入・卒業、仕様governance、認定変更を確認できなかった。AAIFの公開情報は引き続き10 hosted projectsを示す。12月8日にはMember Showcaseが予定され、Agent Name Serviceによるoffline identity検証と、Kubernetes上のA2A運用が扱われる。</p><p><strong>分析：</strong>本日の変更は標準文書ではなく実装側のidentity境界を前進させた。mTLS証明書をroute認可のeffectとして選び、connection reuseまでidentity-awareにする設計は、A2AやMCPのtransportを企業間で運用する際の「認可判断と暗号学的主体を一致させる」具体例になる。なおAgent Name ServiceはLinux Foundation projectだが、現時点でAAIF hosted projectとしては数えない。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>第一の傾向は、credentialをheader注入からconnection identityへ拡張することだ。mTLSではrequest単位のpolicyだけでなく、connection pool key、証明書rotation、cache TTL、audit fingerprintが必要になる。poolがidentityを跨げば正しい証明書選択でも境界は破れるため、hash／等価比較まで含む今回の実装が重要である。</p><p>第二は、異常検知を観測だけで終わらせずadmissionとcontainmentへ接続する流れである。OpenSandboxはblocked packet sampleを用い、operator設定をtenantから分離し、quarantineに必要なcapability制約をcreation時に検証する。同時にcleanup finalizerをpool再利用のgateへ使い、検知後の証跡やtask終了処理が競合で破壊される可能性を減らした。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>2つのagent identityから同一upstreamへ連続接続し、TLS session／HTTP connectionが証明書fingerprintを跨いで再利用されないことをpacket captureとserver logで確認する。</li><li>期限切れ、未発効、CA leaf、serverAuthのみ、鍵不一致の証明書を投入し、接続前に拒否され、短TTL後に正常証明書へ回復できるか試す。</li><li>OpenSandboxはまずdetectでcanary CIDR／port、fanout閾値のfalse positiveを測る。sampler downを別alertにし、counter telemetryだけで検知継続したと誤認しない。</li><li>quarantine後もforensic APIと通知経路だけが残り、workloadの既存／新規IPv4・IPv6 sessionが遮断されるか確認する。</li><li>task-cleanup中にcontroller cache遅延、pod release、sandbox force delete／同名再作成を競合させ、podが早期recycleされないことを検証する。</li><li>isolated overlay内だけにあるfileとworkspace同名fileを検索し、pathとmetadataが正しいmountへrouteされるか回帰試験する。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>agentgatewayの動的client certificateが次回releaseへ収録される時期、証明書rotation時のpool drainとtelemetry。</li><li>Substrate固有実装から、一般的なGateway API／A2A／MCP egress policyへclient identity選択が展開されるか。</li><li>OpenSandbox scan detectionのlive Kubernetes／Docker統合試験、quarantineのfalse positive、NFLOG sampler障害時の運用手順。</li><li>scan-enabled imageとserver設定のversion skew、Fast Sandbox／BatchSandboxとの互換制約。</li><li>pool recycle fixのe2e検証と、cleanup finalizerが長時間残る場合のcapacity圧迫。</li><li>MCP、A2A、AGENTS.md、goose、Agent Router、OpenEnv、Agent Skills、Open Responses、AAIF governanceは本日実質変更が少なく、継続監視する。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "agentgateway: Egress Client Certificate Implementation",
+      "https://github.com/agentgateway/agentgateway/commit/1511b6f9e7a675799294dd402b994615fcd2c53b"
+    ],
+    [
+      "OpenSandbox: govern sidecar scan configuration and privileges",
+      "https://github.com/opensandbox-group/OpenSandbox/pull/3312"
+    ],
+    [
+      "OpenSandbox: defer pool recycle while task-cleanup is pending",
+      "https://github.com/opensandbox-group/OpenSandbox/pull/3332"
+    ],
+    [
+      "OpenSandbox: rebase isolated search results from every non-base mount",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/82bb8988b3e6a785e8ae7262f97d565cccaf31ba"
+    ],
+    [
+      "AAIF News",
+      "https://aaif.io/news"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Security & Privacy Working Group",
+      "https://aaif.io/working-groups/security-privacy"
+    ],
+    [
+      "AAIF Events",
+      "https://aaif.io/events?tab=community"
+    ],
+    [
+      "Linux Foundation November 2026 Newsletter",
+      "https://www.linuxfoundation.org/blog/linux-foundation-newsletter-november-2026"
+    ]
+  ]
+},
+{
   "date": "2026-12-05",
   "level": "HIGH",
   "tags": [
