@@ -1,6 +1,94 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-07",
+  "level": "HIGH",
+  "tags": [
+    "Security",
+    "Operations",
+    "MCP",
+    "A2A"
+  ],
+  "title": "OpenSandbox RC2、隔離・snapshot・認証境界を統合",
+  "summary": "1.3.1-rc.2がscan quarantineと差分snapshotを収録。空token一致の認証迂回もmainで修正された。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1-rc.2が12月6日に公開された。rc.1を基準に、Fast Sandboxの差分memory snapshot、scan detection／quarantine、Classic EgressのCA・deny処理、execdのresource samplingとstreaming memory、pool cleanup境界をまとめて検証可能なimageへ収録した。公開後のmainでは、secure-access tokenの期待値とrequest値がともに空の場合に一致扱いとなるingress不具合も修正された。</p><p><strong>分析：</strong>本日の焦点は、新機能の追加よりも「隔離・snapshot・認証・cleanupの各境界を同じrelease候補で試験できる」ことにある。空tokenの一致、pause時のtrace欠落、interrupt後のidle回収など、低頻度でもAgent実行を誤公開・誤削除する問題が連続して閉じられたためHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>OpenSandbox 1.3.1-rc.2：</strong>OverlayBDの非RootfsOnly復元でFirecracker dirty-page trackingを既定化し、最初のsnapshot／pauseをDiff dumpとlayered upperで扱う。live bare-metalのpause ACKは2,165msから1,168msへ約46%短縮したとrelease notesに記載された。Full dumpでもzero pageをskipする。pause／resume reconcilerへW3C traceを伝播し、非同期処理を一つのwaterfallとして追跡できる。</p><p><strong>egressとscanの境界：</strong>管理者所有の<code>[egress.scan_detection]</code>を収録し、detect／quarantine、canary、fanout閾値、webhookをtenant envから分離した。Classic Egressはverified private CA snapshotからtrustを構成し、workload-visibleなexport pathを再度開かない。さらに現行deny ruleを持ち越しDNS grantより先に評価する。</p><p><strong>release後mainのingress修正：</strong><code>secureAccessToken</code>が空白だけの場合を保護有効とみなさず、constant-time比較でも空文字同士を成功させない。secure endpointで期待tokenが空のとき、空headerを送って通過する経路を閉じた。この修正はrc.2公開後のcommitであり、rc.2収録済みとは扱わない。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>公式extension client matrixでfast-agentのTasks対応が確認済みになった。v0.10.79以降でtask-backed <code>tools/call</code>、<code>tasks/get</code> polling、<code>input_required</code>への<code>tasks/update</code>、cancel、notificationを実装する。検証はsourceとintegration testの確認で、報告者自身のserver実行ではない点も明記されている。</li><li><strong>AGENTS.md／goose：</strong>前回以降の重要commit／releaseなし。gooseの最新正式差分は12月4日の1.62.0のまま。</li><li><strong>agentgateway／A2A／Agent Router：</strong>重要な新規commit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.2を公開。公開後mainでは空secure-access token拒否、短いRFC3339 fractional secondsを含むrenew intent解析、interrupt／timeoutしたisolated runをsession activityとして数える修正を追加した。後者は実行直後にidle GCされる競合を防ぐ。</li><li><strong>OpenEnv：</strong>Harbor <code>build-images</code>がHugging Face Container Registry <code>cr.hf.co</code>へ対応。repository自動作成、public／private選択、HF token利用、digest pin、public pull検証を一つのflowへ接続した。token isolation、expiry、retry、resumeのtestも追加されたが、現時点ではmain差分でありrelease収録は未確認。</li><li><strong>Agent Skills／Open Responses：</strong>重要差分なし。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、公式newsでは、前回以降の新規project加入・卒業、lifecycle、認定変更を確認できなかった。公開project tableは10件のままである。12月7日にはSecurity &amp; Privacy WGでBest Practices GuideとChecklistのmeeting、Observability &amp; Traceability WGでLLM Primitives &amp; Protocols Focus Groupのsyncが予定されている。</p><p><strong>分析：</strong>標準化上の実質差分はMCP Tasksの実装matrix更新である。仕様が存在するだけでなく、polling、input_required、cancel、notificationまでをclientごとに追跡するmatrixは、長時間Agent処理のinterop test対象を具体化する。ただしsource reviewと実動確認を区別する注記は、採用判断でも保持すべきである。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>snapshotは単なる保存機能から、停止時間・memory増分・trace連続性を同時に管理する制御面へ進んでいる。Diff memory dump、sparse zero-page skip、短backoff、W3C traceを組み合わせることで、pause latencyとstorage増分と障害箇所を同じ試験で評価できる。</p><p>もう一つは、空値や短縮表現を「無効」ではなく意図しない成功へ変換しない設計である。空token同士の一致、Go RFC3339Nanoの1〜5桁fractionをPythonが読めない問題、interruptされたrunをactivityとして記録しない問題はいずれも、境界値が状態機械を誤遷移させる例である。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>rc.1とrc.2で同一Fast Sandbox workloadをpause／resumeし、ACK P50／P99、memory snapshot logical／allocated bytes、traceの親子関係を比較する。</li><li>scan detectionはdetectから開始し、sampler停止、metadata canary、port／IP fanout、quarantine後のIPv4／IPv6遮断を別々に試験する。</li><li>Classic Egressのcustom CA mount利用者は、private snapshot要件と64KiB／PEM validationをupgrade前に確認する。</li><li>secure endpointへheaderなし、空header、空白header、前後空白付き正常tokenを送り、期待する401／成功境界を固定する。</li><li>isolated runをidle timeout直後にcancelし、sessionが次のGCで消えず、次runのoutputへ割込み状態を持ち越さないことを確認する。</li><li>OpenEnvではHF tokenが対象host以外へ送信されないこと、repository visibility、anonymous pull、digest pin、失敗後resumeをCIで検証する。</li><li>MCP Tasksは<code>input_required</code>、cancel、poll cursor、notification重複をclient間interop testへ含める。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>OpenSandbox 1.3.1 stableの公開時期とSDK／CLI package、rc.2のupgrade互換性。</li><li>空secure-access token修正、renew intent、interrupt後idle修正が次のRC／stableへ収録される時期。</li><li>Fast Sandbox Diff snapshotの長時間運用でのlayer回収、fallback、warmImages prewarming。</li><li>scan quarantineのfalse positive、NFLOG sampler障害、pause／resume 409を扱うorchestrator挙動。</li><li>OpenEnv <code>cr.hf.co</code>対応の正式releaseとprivate repository認証のinterop。</li><li>fast-agent Tasksの実server相互運用結果と、他clientのTasks対応拡大。</li><li>AAIF WG meetingからguide、checklist、trace標準案などの公開成果物が出るか。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "OpenSandbox 1.3.1-rc.2 release",
+      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.2"
+    ],
+    [
+      "OpenSandbox: reject empty secure-access token matches",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/b89905a80cb9f63d6494ad7f097e5454ffaf8562"
+    ],
+    [
+      "OpenSandbox: parse renew intents with short fractional seconds",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/23bb9cdda68be1f4810855ff4d265795665b0e3c"
+    ],
+    [
+      "OpenSandbox: count interrupted isolated run as activity",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/7eda3de9324a6242129c6e15a3f2d168816c06dc"
+    ],
+    [
+      "OpenEnv: add cr.hf.co support to Harbor build-images",
+      "https://github.com/openenv/OpenEnv/commit/8b0cae78f24d3a5932b898f821aa34c4391a36c6"
+    ],
+    [
+      "MCP: mark Tasks support for fast-agent",
+      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/1df64b25288f208a4a5f82558f968197053e2cf2"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Security & Privacy Working Group",
+      "https://aaif.io/working-groups/security-privacy"
+    ],
+    [
+      "AAIF Observability & Traceability Working Group",
+      "https://aaif.io/working-groups/observability-traceability"
+    ],
+    [
+      "AAIF News",
+      "https://aaif.io/news"
+    ]
+  ]
+},
+{
   "date": "2026-12-06",
   "level": "HIGH",
   "tags": [
