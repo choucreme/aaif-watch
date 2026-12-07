@@ -1,6 +1,98 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-08",
+  "level": "HIGH",
+  "tags": [
+    "MCP",
+    "Security",
+    "Operations",
+    "A2A"
+  ],
+  "title": "Token交換とMCP cache、Gatewayの信頼境界を拡張",
+  "summary": "agentgatewayがRFC 8693委譲とidentity-aware list cacheを実装。共有・失効・迂回の境界が焦点となった。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>agentgatewayのmainに、Substrate policyが指定するRFC 8693 token exchange、MCPのlist応答cache、xDS serverのkeepalive／最大接続時間が統合された。Agent RouterではMergeBackends利用時にGatewayConfigのforward proxyが適用されず、providerへ直接到達していた経路が修正された。</p><p><strong>分析：</strong>本日の共通点は、Gatewayが「通信を中継する」だけでなく、credential委譲、能力一覧の共有範囲、制御面接続の寿命、外向きproxyの強制までを信頼境界として持ち始めたことにある。設定ミスが資格情報の過剰共有やegress迂回へ直結する変更であり、正式release前でもPoC対象にすべきためHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>RFC 8693 token exchange：</strong>agentgatewayはactor JWTをsubject tokenとして、audience、scope、resource、requested token type、同名の追加parameterを含む交換要求を扱う。cache keyにはtoken endpointと交換条件を含め、同じactorでも宛先や権限条件が異なるtokenを取り違えない。policy指定endpointはdynamic outbound pathを通し、SSRF保護とcallout proxyを維持する。一方、token endpointのTLS trustはactorの接続先backendと分離し、system rootsを使う。</p><p><strong>MCP list cache：</strong><code>tools/list</code>、<code>prompts/list</code>、<code>resources/list</code>、template、skillsのpageをmethod・cursor・target単位でcacheする。serverがpublicかつ正の<code>ttlMs</code>を示す場合は共有し、それ以外はoperatorが<code>listCache</code>を設定した場合だけ保存する。共有keyには検証済み<code>jwt.sub</code>などを使う設計で、client-controlled headerを使うと他利用者の一覧を読める危険が明記された。<code>list_changed</code>通知で失効し、<code>input_required</code>結果はcacheしない。</p><p><strong>egress迂回の修正：</strong>Agent Routerはmerged clusterでもsnapshotのGatewayからforward proxyを解決し、TLS socketとupstream filterを保ったままproxyで包む。Gateway／GatewayConfigを解決できない場合はtranslationを失敗させ、設定済みproxyを黙って外す経路を閉じた。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>仕様repositoryに前回以降の重要commit／releaseなし。今回の実質差分は実装側のlist cacheである。</li><li><strong>AGENTS.md：</strong>公式repositoryに変更なし。</li><li><strong>goose：</strong>親directoryの<code>.goosehints</code>／<code>AGENTS.md</code>をsibling subdirectoryごとに再読込していた問題を修正し、canonical path単位で一度だけ注入する。global hintが作業directory内にある場合の重複も防ぐ。正式版は1.62.0のまま。</li><li><strong>agentgateway：</strong>token exchange、MCP list cache、xDS keepaliveをmainへ統合。xDSは読まなくなったclientがpush slotを占有し続ける問題へ、30秒keepalive、10秒timeout、30分最大接続時間と10秒graceを既定値として導入した。</li><li><strong>A2A：</strong>仕様repositoryに重要差分なし。</li><li><strong>Agent Router：</strong>MergeBackendsでforward proxyを必ず適用する修正を統合。main差分でありrelease収録は未確認。</li><li><strong>OpenSandbox：</strong>execdのUpperManager lock中に同期directory walk／RemoveAllを行わないよう変更し、deep treeでのFD上限とcleanup quotaを補強。CLIでは不正なnetwork policy／volume JSONのfile、field、indexを明示するよう改善した。新releaseはなし。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規機能・releaseは確認できなかった。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposals、公式newsでは、前回以降の新規project、卒業、lifecycle、認定変更を確認できなかった。公開情報は引き続き10 hosted projectsを示す。12月8日にはオンラインのAAIF Member Showcaseが予定されている。</p><p><strong>分析：</strong>仕様governanceの変更は静穏だが、実装はRFC 8693のdelegationとMCPのcache hintを運用契約へ落とし始めた。標準準拠だけでなく、cache keyに誰のidentityを使うか、token endpointとresource backendのtrust storeを分けるかが相互運用性とsecurityを左右する。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>第一の傾向は、短期credentialをrequest時に交換するdelegationである。長寿命secretをagentへ渡さずに済む一方、actor、audience、resource、scope、endpointの全組合せがcache identityになる。どれかを省くと権限の強いtokenを別経路へ再利用する危険がある。</p><p>第二は、MCP discoveryをdata planeの性能問題として扱う流れである。list cacheは多数のagentから同じserverへ届く列挙負荷を下げるが、tool一覧そのものが認可結果なら、共有keyと失効通知がauthorization boundaryになる。第三はfail-closed egressで、merged clusterや制御面接続の例外経路にもproxyと寿命を一貫適用する方向である。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>同一actor JWTでaudience、resource、scope、token endpointを一項目ずつ変え、交換tokenが誤ってcache共有されないことを確認する。</li><li>token endpointをloopback、link-local、private CIDR、外部FQDNへ向け、SSRF policyとcallout proxyの結果を記録する。企業CAを使う場合はbackend CAと交換endpointのtrustが別である点を明示する。</li><li>MCP list cacheを<code>jwt.sub</code>、tenant ID、全体共有で比較し、別利用者のtool／resourceが混入しないことを検証する。header値だけをkeyにする構成は採用しない。</li><li><code>list_changed</code>、TTL満了、cursor違い、private response、<code>input_required</code>で期待どおりmiss／失効するか測る。</li><li>MergeBackendsでproxy障害、GatewayConfig欠落、非AI routeとのcluster共有を試し、direct egressへfallbackしないことを確認する。</li><li>xDS clientをread停止・network partitionさせ、push slot解放とproxy再接続時間を観測する。</li><li>gooseでsibling directoryを横断し、親AGENTS.mdが二重注入されず、子directory固有指示だけが追加されることをsession logで確認する。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>agentgatewayのtoken exchange、MCP list cache、xDS寿命管理が次回releaseへ収録される時期とupgrade note。</li><li>MCP list cache hintのserver／client実装拡大、identity keyの推奨profile、<code>list_changed</code>欠落時の整合性。</li><li>token exchange endpointへprivate CAを使う場合のtrust設定と、backend trustとの分離方針。</li><li>Agent Routerのmerged cluster修正のrelease化と、非AI route共有時のstatus condition追加。</li><li>gooseのhint重複修正が次版へ入る時期と、AGENTS.md階層規則のinterop。</li><li>AAIF Member Showcase後の資料、録画、project／working groupへの具体的な提案。</li><li>MCP、A2A、AGENTS.md、OpenEnv、Agent Skills、Open Responsesの静穏状態を継続監視する。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "agentgateway: support Substrate token exchange credentials",
+      "https://github.com/agentgateway/agentgateway/commit/722c4f1bcab2b4d577b3f0ffd15a9b677ed063cc"
+    ],
+    [
+      "agentgateway: cache upstream MCP list responses",
+      "https://github.com/agentgateway/agentgateway/commit/72fd3d2809d2243d5c351eec5c34a8e8eb3808d3"
+    ],
+    [
+      "agentgateway: xDS keepalives and max connection age",
+      "https://github.com/agentgateway/agentgateway/commit/5264bcfc4d2a442489cca9eda685fe7907f70306"
+    ],
+    [
+      "Agent Router: apply forward proxy to merged clusters",
+      "https://github.com/theagentrouter/agent-router/commit/6bfd8e7fb6f8cb0aed088c6efd2020e70372d98f"
+    ],
+    [
+      "goose: avoid reloading ancestor hints",
+      "https://github.com/aaif-goose/goose/commit/a4a4edd92e170979f97617ec5fcad3357d74b2a4"
+    ],
+    [
+      "OpenSandbox: avoid locked synchronous directory walks",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/59665aacb73cf95969f21d891232b78baa43fd15"
+    ],
+    [
+      "OpenSandbox: report invalid policy and volume input clearly",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/39feae1a58b0b3d197a3e0ea942748d5219e032c"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Working Group Proposals",
+      "https://github.com/aaif/working-group-proposals"
+    ],
+    [
+      "AAIF Events",
+      "https://aaif.io/events?tab=community"
+    ],
+    [
+      "AAIF News",
+      "https://aaif.io/news"
+    ]
+  ]
+},
+{
   "date": "2026-12-07",
   "level": "HIGH",
   "tags": [
