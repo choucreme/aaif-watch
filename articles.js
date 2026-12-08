@@ -1,6 +1,114 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-09",
+  "level": "MEDIUM",
+  "tags": [
+    "Operations",
+    "MCP",
+    "Security",
+    "A2A"
+  ],
+  "title": "agentgateway、中立化後の外部貢献が2.7倍",
+  "summary": "AAIF移管後の共同開発が定量化。OTLP制御、CPU throttling、rollout修復もmainへ進んだ。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>AAIFは12月8日、agentgatewayが6月4日に中立ガバナンスへ移ってからの活動を公開した。移行前5か月と移行後6か月の月平均で、active contributorは40から79、外部contributorが開いたPRは41から104、mergeされた外部PRは23から63へ増えた。同日以降のmainでは、agentgatewayのOTLP export制御、LLM API間の共通IR、生成証明書の既定曲線P-384化、Agent Routerのstale extproc pod置換、OpenSandboxのCPU throttling counterが統合された。</p><p><strong>分析：</strong>本日の共通項は、標準の採用数ではなく「共同開発と本番運用を測れる状態」への移行である。中立化の成果を外部PR比率で検証し、data planeでは観測exportのbackpressure、rollout中の旧sidecar、CPU quotaによる遅延を直接扱う。仕様破壊や新stable releaseではないためMEDIUMとしたが、運用PoCには即時反映する価値がある。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>agentgatewayの中立化後6か月：</strong>AAIF公式集計では2026年初から12月初までにcontainer image pullが1億超、code contributorが374人、うち86%がSolo.io外、参加組織が129超、merge PRが2,083件となった。移行後は月平均active contributorが2.0倍、外部PR openが2.5倍、外部PR mergeが2.7倍である。これは単なるstar増ではなく、保守権限・review能力を複数企業へ広げる中立ガバナンスの実効性を示す指標である。</p><p><strong>OTLP export control：</strong>agentgateway mainにbatch、queue、同時送信数、retryを設定できるexport制御が入った。既定はbatch 512 records／4MiB、queue 65,536 records／64MiB、concurrency 1で、queue超過分はdropされる。接続失敗、timeout、retry可能なOTLP応答を既定3回再送し、HTTP 408、429、502、503、504を既定対象とする。観測基盤障害時にgateway本体のmemoryと接続数が無制限に膨らむのを防ぐ設計点である。</p><p><strong>信頼境界の既定変更：</strong>agentgatewayがCA CSRと動的CA leaf certificateに使う楕円曲線の既定をP-256からP-384へ変更した。明示設定ならP-256も残る。新旧podで生成鍵の既定が変わるため、HSM／CA policy、証明書発行時間、CPU負荷、相互接続をupgrade試験に含める必要がある。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>extension client matrixへPaperclip、Cherry Studio、Docker Agent、Mastra、FastMCP、Microsoft Agent Framework、ToolHiveを追加し、Apps、Client Credentials、Skills、Tasks、Eventsの対応状況を整理した。仕様本文の変更ではなく実装interopの可視化である。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の変更なし。</li><li><strong>goose：</strong>OpenAI Responses系でreasoning item IDを保存・再送し、Azure FoundryでID欠落の旧sessionを再生してHTTP 400になる経路を回避した。Anthropic向けMCP tool変換ではdescriptionが無い場合にfield自体を省略する。既定Anthropic modelの更新もmainへ入ったが、最新正式版は1.62.0のままである。</li><li><strong>agentgateway：</strong>Chat CompletionsとAnthropic Messagesを共通IR経由で変換する大規模整理、Gemini／Vertex Interactionsのdetect、OTLP export control、P-384既定化をmainへ統合。最新正式版は1.8.1で、これらmain差分のrelease収録は未確認。</li><li><strong>A2A：</strong>仕様repositoryに重要な新規commit／releaseなし。</li><li><strong>Agent Router：</strong>rollout中に古いextproc imageや一度失敗したextprocを持つEnvoy podを検出し、readyな新podが確保された後にstale podを置換する修正を統合した。main差分でありrelease収録は未確認。</li><li><strong>OpenSandbox：</strong>cgroup v1／v2からsandbox base quotaとworkload quotaのthrottled period／時間を取得し、CLIと各言語SDKへ公開した。counterはallocation開始後のbaseline相対値で、workload counterはcgroup v2かつquota有効時のみ利用できる。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更は確認できなかった。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF公式project一覧は引き続き10件で、Technical Committee、project proposals、working group proposalsに前回以降の新規加入・卒業・lifecycle変更はない。12月8日の公式記事は、agentgateway移管後に非Solo.io参加者の比率が63%から78%、識別できる外部組織が38から105へ増えたと報告した。12月9日にはTorontoでAgentic AI Nightが予定されている。</p><p><strong>分析：</strong>中立性はcharterの存在だけでは測れない。外部PRのopen数だけでなくmerge数、active maintainerの所属分散、release cadence、security responseを継続して見るべきである。今回の外部merge 2.7倍は強い正のシグナルだが、review権限やrelease署名者の分散までは同記事だけでは判断できない。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>第一は、AI gatewayがprotocol変換器から「負荷を持つ観測pipeline」へ変わったことだ。OTLPは障害時こそ滞留しやすく、batch size、queue上限、concurrency、retry budgetがdata planeのSLOを左右する。telemetryを失わないこととgatewayを守ることの優先順位を明示する必要がある。</p><p>第二は、CPU使用率だけではagent実行の遅延原因を説明できないという認識である。OpenSandboxのthrottled period／usecにより、CPU使用率が低くてもquotaで待たされた状態を識別できる。第三は安全なKubernetes rolloutで、Agent Routerは旧extprocを単に消すのではなく、新podのreadyを待って置換する。可用性とconfig freshnessを同時に満たす制御が標準的になりつつある。</p><p>第四はLLM APIの共通IR化である。provider間変換を個別pairで増やすのではなく、Chat Completions、Messages、Responsesを内部表現へ落とすことでtool call、reasoning、service tierなどの意味保持を試験しやすくする。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>OTLP collectorを停止・429・503・高遅延にし、queue depth、drop数、retry回数、gateway memory、request P99を同時に測る。観測障害が推論trafficへ波及しない上限を決める。</li><li>P-256既定の旧podとP-384既定の新podを混在させ、CA発行、SPIFFE identity、mTLS handshake、HSM対応、CPU costを比較する。暗黙の既定値に依存する構成は明示化する。</li><li>Agent Router rolloutで旧extproc image、CrashLoopしたextproc、ready replica不足を作り、新pod確保前に旧podが削除されないことと、最終的にstale podが残らないことを確認する。</li><li>OpenSandboxでは<code>cpu_used_pct</code>とbase／workloadの<code>nr_throttled</code>、<code>throttled_usec</code>を並べ、token throughputやtool latencyとの相関を取る。counter resetをsandbox再作成と誤認しない。</li><li>gooseでAzure Foundryの新sessionと旧sessionを再生し、reasoning IDあり／なしの挙動を確認する。descriptionなしMCP toolがAnthropicで受理されることもinterop testへ加える。</li><li>MCP extension matrixはcheck markだけを採用根拠にせず、利用するApps／Tasks／Eventsのdelivery modeを実機で確認する。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>agentgatewayのOTLP export control、共通IR、P-384既定が次回releaseへ収録される時期とupgrade note。</li><li>OTLP queue overflow時のdrop metric、retry storm抑制、collectorとのbackpressure実測。</li><li>Agent Routerのstale extproc修正のrelease化と、大規模rolloutでのpod churn。</li><li>OpenSandbox throttling counterのrelease収録、Prometheus／OTel連携、cgroup v1／v2の意味差。</li><li>agentgatewayの中立化指標について、maintainer／reviewer／release署名権限の組織分散。</li><li>MCP extension matrix追加clientのTasks／Events相互運用、A2A・AGENTS.mdの静穏状態。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規project／卒業、security・certification更新。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "AAIF: Six months in the AAIF — agentgateway's community takes off",
+      "https://aaif.io/blog/six-months-in-the-aaif-agentgateway-s-community-takes-off"
+    ],
+    [
+      "MCP: add seven clients to the extension matrix",
+      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/8ac6f19d8ba53dde4860021ab9e7f3e1187f120f"
+    ],
+    [
+      "goose: preserve reasoning item ID in Responses replay",
+      "https://github.com/aaif-goose/goose/commit/f49f860f4be727bec73925dd2609510da8bdeae0"
+    ],
+    [
+      "goose: omit absent MCP tool description for Anthropic",
+      "https://github.com/aaif-goose/goose/commit/45322b404a2f017c3d78139f672975684fe19b4f"
+    ],
+    [
+      "agentgateway: Chat Completions and Messages IR",
+      "https://github.com/agentgateway/agentgateway/commit/bfcb7f63ab8a4d6e6fb55c64633df8e536ee0df2"
+    ],
+    [
+      "agentgateway: OTLP export controls",
+      "https://github.com/agentgateway/agentgateway/commit/9dcde506a0cee4e442669001ff6ca34a7ec1971e"
+    ],
+    [
+      "agentgateway: default generated certificates to P-384",
+      "https://github.com/agentgateway/agentgateway/commit/15c85f548efee180aff4bb783fe3249a72f385c1"
+    ],
+    [
+      "Agent Router: replace pods with stale extproc during rollout",
+      "https://github.com/theagentrouter/agent-router/commit/fe8c06f568ddefbd67885bb3f24b0054331f3ee0"
+    ],
+    [
+      "OpenSandbox: expose CPU throttling counters per cgroup level",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/edaf48d595a4b6f3f07aff639f5630cbbe7e3d8e"
+    ],
+    [
+      "AAIF Projects",
+      "https://aaif.io/projects"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Working Group Proposals",
+      "https://github.com/aaif/working-group-proposals"
+    ],
+    [
+      "AAIF Events",
+      "https://aaif.io/events?tab=community"
+    ],
+    [
+      "agentgateway Releases",
+      "https://github.com/agentgateway/agentgateway/releases"
+    ],
+    [
+      "goose Releases",
+      "https://github.com/aaif-goose/goose/releases"
+    ]
+  ]
+},
+{
   "date": "2026-12-08",
   "level": "HIGH",
   "tags": [
