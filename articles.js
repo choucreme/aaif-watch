@@ -1,6 +1,138 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-10",
+  "level": "HIGH",
+  "tags": [
+    "Security",
+    "Operations",
+    "A2A",
+    "MCP"
+  ],
+  "title": "AAIF 1周年、適合性と安全運用を次の軸へ",
+  "summary": "310組織・10プロジェクトへ拡大。OpenSandbox RC4とA2A拡張一覧が運用・標準化を前進。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>AAIFは設立1周年の12月9日、参加組織310、OSS 10件、code contributor 7,027人、初参加contributor 6,334人、MCP SDK download 50億超、Working Group 8件という規模を公表した。同時に2027年の重点として、Working Group／committeeの成果公開、training・certification、security scan、conformance program、project supportの整備を挙げた。OpenSandboxは1.3.1-rc.4を公開し、execd認証、live snapshot、idle-pause、CPU throttling観測をまとめて前進させた。A2Aは拡張一覧を新設し、Official／Experimental／Example／Independentの成熟度とガバナンス境界を明示した。</p><p><strong>分析：</strong>本日の転換点は、採用拡大を「互換性と安全性を検証できる仕組み」へ接続し始めたことにある。AAIFのconformance／security scan方針、A2A拡張の成熟度表示、sandbox実行面の認証・観測は同じ方向を向く。OpenSandbox RCには実行APIの未認証アクセスを閉じる変更が含まれ、運用設計への影響が大きいためHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>AAIFの次段階：</strong>公式集計では、設立時の49 founding member／3 projectから、310 member organization／10 OSS projectへ拡大した。Member Pulse回答者の51%がagentic AIを本番規模で運用し、89%がMCPを利用または評価中という。2027年は、公開成果、教育・認定、security scan、conformanceを追加する方針である。数字は自己申告調査を含むため母集団の偏りには注意が必要だが、foundationの役割が普及促進から適合性・供給網・運用保証へ広がる明確なシグナルである。</p><p><strong>OpenSandbox 1.3.1-rc.4：</strong>Kubernetesの<code>secureAccess</code>でexecd tokenを注入し、ping／ready以外のport 44772 requestを未認証なら401にするguardが入った。Fast Sandboxでは差分memory snapshot、OCI blob cache、bounded upload、paused runtime teardownなどを実装し、ghost executionと2 MiB THP tmpfs corruptionも修正した。idle-pause sweepはtenant公平な並行処理とchunked Redis MGETへ移り、simulationで14.87倍高速化した。CPU throttling counterはexecd、CLI、5 SDKへ揃った。いずれもRCであり、stable採用前に互換性とrollbackを確認する必要がある。</p><p><strong>agentgatewayの失敗意味論：</strong>mainではmoderation／webhook guardrailの非2xxを判定結果として扱わず「guardrail自体のerror」として返す修正、MCP multiplexでlist methodを持たないtargetをskipする修正、statelessな<code>notifications/initialized</code>をupstreamへfanoutしない修正が統合された。加えてrevision不一致の設定更新を<code>If-Match</code>で412にする。拒否、機能非対応、制御面競合を区別できるため、誤遮断とstale writeの双方を減らせるmain-only差分である。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>前回以降、仕様・SDKの重要な新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の重要な変更なし。</li><li><strong>goose：</strong>Rust TLS stackをrustls 0.23.48へ上げ、workspaceで<code>prefer-post-quantum</code>を有効化した。subdirectoryの<code>AGENTS.md</code>／<code>.goosehints</code>は常駐promptへ足すのではなくtool resultに同梱し、prompt cacheを保つ方式へ変更。versionはmainで1.63.0へ進んだが、公式releaseの最新は1.62.0であり、1.63.0公開とは扱わない。</li><li><strong>agentgateway：</strong>MCP初期化通知の不要fanout抑制、multiplex listのcapability判定、guardrail非2xxのerror化、<code>If-Match</code>によるstale write防止、TLS cipher不一致時のpanic回避、htpasswd CRLF／duplicate処理、UDPRoute対応をmainへ統合。release収録は未確認。</li><li><strong>A2A：</strong>Extensions Listを新設。Officialは現在0件で、ExperimentalにCRATB Auth、Live Audio、Media Type Schemas、OID4VP in-task authorization、Structured Input等を掲載した。Official／Experimentalはa2aprojectのgovernance下、Independentは発見性のための掲載でendorsementではない。</li><li><strong>Agent Router：</strong>前回以降の重要なcommit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.4を公開。execd access token、snapshot／pause性能、tenant-fair sweep、CPU throttling counter、pool-only create、deadlock修正を含むpre-releaseである。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更は確認できなかった。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>A2A Extensions Listは、core specificationを膨らませず実験を進めるため、Official、Experimental、Example、Independentを分離した。現時点でOfficial extensionはなく、Experimentalはa2aproject管理下だが互換性保証前、Independentは外部開発者の提案を探しやすくするだけである。AAIFは2027年にconformance programとsecurity scanを提供する意向を示した。一方、Technical Committee、project proposals、working group proposalsでは前回以降の新規加入・卒業・lifecycle変更を確認できなかった。</p><p><strong>分析：</strong>「repositoryにある」ことと「標準として保証される」ことの間を段階表示する設計は重要である。調達仕様ではOfficial／Experimental／Independentを同列に扱わず、拡張ID、version、fallback、security review、conformance resultを記録すべきだ。AAIFの2027年計画が実装されれば、projectごとにばらつく自己適合試験を共通の採用ゲートへ寄せられる可能性があるが、test suite、badge条件、失効手順は今後の公開待ちである。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>第一は「protocol adoption」から「conformance evidence」への移行である。A2Aの拡張成熟度とAAIFのconformance方針により、機能有無だけでなく、どのversion・test vector・security profileに適合したかが運用資産になる。</p><p>第二はagent runtimeのcontrol plane／data plane競合を明示的に処理する流れだ。agentgatewayの<code>If-Match</code>は設定revisionを、OpenSandboxのsecureAccessはexecd到達権を、tenant-fair sweepはbackground maintenanceの公平性を制御する。第三はfailure semanticsの厳密化で、guardrail serviceの障害をpolicy violationと混同せず、MCP targetのcapability不足を全体障害にしない。</p><p>第四は暗号とcontext deliveryの先回りである。gooseのpost-quantum優先TLSは依存先の対応状況を含むmain段階の変更であり、handshake互換性とCPU／latencyの実測が必要になる。subdirectory hintをtool resultへ載せる方式は、必要な局所contextを渡しつつprefix cacheを安定させる設計で、長時間agentのcost／latency最適化に直結する。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>OpenSandboxの<code>secureAccess</code>有効／無効でport 44772へ直接到達し、ping／ready以外が401になること、token rotation、log masking、poolRefとの排他を確認する。</li><li>live snapshotを連続取得し、差分memory、pause時間、復旧RTO、object storage量、2 MiB THP workload、失敗時のghost processを測る。RCからstableへのrollback pathも保持する。</li><li>agentgatewayでguardrailを401、429、500、timeoutにし、policy rejectionとdependency errorが別metric／alertになることを確認する。MCP multiplexではtools／resources／promptsの一部を持たないserverを混在させる。</li><li>同じrevisionを並行更新し、古い<code>If-Match</code>が412となること、controllerが再取得・mergeして再試行することを検証する。</li><li>gooseのPQ優先TLSをproxy、TLS inspection、古いserverと組み合わせ、negotiated group、fallback、handshake P95、CPUを記録する。main commitを本番releaseと誤認しない。</li><li>A2A extensionごとに成熟度、owner、threat model、fallback、schema validation、interop testを台帳化し、Independent extensionは明示承認なしにproductionへ入れない。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>AAIFのconformance program、security scan、training／certificationの対象project、公開時期、失効・再認定条件。</li><li>A2Aで最初のOfficial extensionが承認される条件と、Experimental draftのversioning／互換性policy。</li><li>OpenSandbox 1.3.1 stableの公開、rc.4からの差分、secureAccess移行note、snapshot corruption修正の回帰試験。</li><li>goose 1.63.0の正式releaseと、PQ優先TLS・subdirectory hint deliveryの収録範囲。</li><li>agentgatewayのMCP／guardrail／<code>If-Match</code>修正のrelease化、412 retry stormとerror telemetry。</li><li>MCP、AGENTS.md、Agent Routerの静穏状態が次回仕様・releaseで動くか。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規加入・卒業project、security advisory、interop event。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "AAIF: AAIF Turns One — The People Building the Internet of Agents",
+      "https://aaif.io/blog/aaif-turns-one-the-people-building-the-internet-of-agents"
+    ],
+    [
+      "AAIF Projects",
+      "https://aaif.io/projects"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Working Group Proposals",
+      "https://github.com/aaif/working-group-proposals"
+    ],
+    [
+      "OpenSandbox 1.3.1-rc.4",
+      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.4"
+    ],
+    [
+      "A2A: add A2A Extensions List page",
+      "https://github.com/a2aproject/A2A/commit/bf2568816656c17ae37eea51fc58699f6c02072b"
+    ],
+    [
+      "A2A Extensions",
+      "https://a2a-protocol.org/latest/extensions/"
+    ],
+    [
+      "goose: prefer post-quantum TLS key exchange",
+      "https://github.com/aaif-goose/goose/commit/6240e3d8874e749020f9c9163a025ce7e1242b9a"
+    ],
+    [
+      "goose: deliver subdirectory hints in tool results",
+      "https://github.com/aaif-goose/goose/commit/f50f81c3b3cc81b22c2243f969044a784702d6fe"
+    ],
+    [
+      "goose Releases",
+      "https://github.com/aaif-goose/goose/releases"
+    ],
+    [
+      "agentgateway: avoid upstream fanout for initialized notification",
+      "https://github.com/agentgateway/agentgateway/commit/96c66a403441de90457c6f5e313ef5500bdf0077"
+    ],
+    [
+      "agentgateway: skip targets lacking a list method",
+      "https://github.com/agentgateway/agentgateway/commit/024f4b9a6284af1ffba4440a33b0c9649d5654f7"
+    ],
+    [
+      "agentgateway: reject stale writes with If-Match",
+      "https://github.com/agentgateway/agentgateway/commit/9749b65e188281ee2c8d5507a2081e190569cce3"
+    ],
+    [
+      "agentgateway: treat guardrail non-2xx as an error",
+      "https://github.com/agentgateway/agentgateway/commit/b6313bba4be01ede9c6fe9a892938f7bdb044182"
+    ],
+    [
+      "agentgateway Releases",
+      "https://github.com/agentgateway/agentgateway/releases"
+    ],
+    [
+      "MCP Specification",
+      "https://github.com/modelcontextprotocol/modelcontextprotocol"
+    ],
+    [
+      "AGENTS.md",
+      "https://github.com/agentsmd/agents.md"
+    ],
+    [
+      "Agent Router",
+      "https://github.com/theagentrouter/agent-router"
+    ],
+    [
+      "OpenEnv",
+      "https://github.com/openenvproject/openenv"
+    ],
+    [
+      "Agent Skills",
+      "https://github.com/agentskills/agentskills"
+    ],
+    [
+      "Open Responses",
+      "https://github.com/openresponses/openresponses"
+    ]
+  ]
+},
+{
   "date": "2026-12-09",
   "level": "MEDIUM",
   "tags": [
