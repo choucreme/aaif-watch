@@ -1,6 +1,146 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-11",
+  "level": "HIGH",
+  "tags": [
+    "Security",
+    "Operations",
+    "MCP",
+    "A2A"
+  ],
+  "title": "存在漏えいを閉じ、egress境界をsnapshotへ固定",
+  "summary": "agentgatewayは未認可者への存在差分を解消。Agent Routerはforward proxyを正しいxDS snapshotへ束縛した。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>agentgateway mainで、config書き込み時の認可を<code>If-None-Match</code>の存在確認より先に実行する修正が入った。従来は権限のないcallerでも、既存resourceなら409、未作成なら403となり、存在を推測できた。Agent Routerはper-rule clusterのforward proxyを、そのxDS snapshotを所有するGatewayだけから解決するよう変更。OpenSandboxではingress request IDを<code>SANDBOX_REQUEST_ID</code>としてsubprocessとauditへ伝播し、同名envの偽装を排除した。</p><p><strong>分析：</strong>共通項は、認可・egress・監査をrequestの正しいscopeへ束縛することだ。resource名、別Gatewayの設定、user-supplied envが判断へ混入すると境界全体が崩れる。正式release前のmain差分だが、multi-tenant基盤へ直接影響するためHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>agentgateway：</strong>create-only更新でwrite authorizationを先に評価し、未認可callerにはresourceの有無を問わず403を返す。model、backend、policy名の列挙を足掛かりにする存在oracleを閉じる修正である。</p><p><strong>Agent Router：</strong>一つのrouteが複数Gatewayをparentに持つ場合、従来はsnapshot外のGatewayConfigがproxy選択へ影響し得た。snapshot-owning Gateway一覧を各consumerへ渡し、Envoyごとに意図したCONNECT proxyを適用する。</p><p><strong>OpenSandbox：</strong>trusted ingressのrequest IDをshell argv、環境変数、descendant processへ継承する。callerが同名envを指定しても除去し、headerが無い場合は偽値を残さない。API requestとprocess auditを同じIDで追える。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>extension matrixへKiroを統合。AppsはPartial、Client Credentials、Enterprise Auth、Skills、Tasksは対応と記載。仕様変更ではない。</li><li><strong>AGENTS.md：</strong>前回以降の変更なし。</li><li><strong>goose：</strong>同一tag setを持つ複数memoryを上書きせず全件retrieveする修正とlocal docs search復旧をmainへ統合。正式版は1.62.0。</li><li><strong>agentgateway：</strong>存在oracle修正に加え、Chat Completions／Responsesとbuffered Vertex Gemini replyを共通IR経由へ移行。Vertex ClaudeではJSON key順を整えprompt cache missを抑制。正式版は1.8.1で、main差分の収録は未確認。</li><li><strong>A2A：</strong>重要なcommit／releaseなし。</li><li><strong>Agent Router：</strong>snapshot外Gatewayのforward proxyを選ばない修正をmainへ統合。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>request ID伝播、direct netlink batch、persistent gateway DNS table、非regular upload先の400化をmainへ統合。OSEP-0028と0032はimplemented、0029はimplementingへ進んだ。最新は1.3.1-rc.4。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要なrelease・仕様変更なし。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF公式project一覧は10件のままで、Technical Committee、project proposals、working group proposalsに新規加入・卒業・lifecycle変更はない。MCPのKiro追加は対応状況の可視化でありconformance認定ではない。OpenSandboxではFastPath caller認証とrootfs-only resource overrideがimplementedへ移った。</p><p><strong>分析：</strong>採用台帳では「proposal status」「main commit」「release tag」「実環境conformance」を分けるべきだ。matrixのcheck markだけでなく、version、transport、negative testを確認する必要がある。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>第一はcontext-bound authorizationだ。存在確認より認可を先にし、proxyはsnapshot所有Gatewayだけから選び、request IDはtrusted ingressからだけ採用する。</p><p>第二はprovider変換の共通IR化で、pairwise translatorを減らす一方、thought signature、custom tool名、reasoning、cache hintのdrop監視が重要になる。第三はprovider固有cache keyの観測である。Vertex ClaudeではJSON key順の修正により、PRの約39k-token試験でcache read比率が74%から92%へ改善しfull missが消えた。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>read-only identityで既存／未作成resourceへwriteし、status、body size、latencyが同じ403になること。</li><li>異なるproxyを持つ複数Gatewayへ同じrouteをattachし、各Envoyがsnapshot所有Gatewayのproxyだけを使うこと。</li><li>OpenSandboxでheader ID、偽装env、headerなしを比較し、API log、argv、process audit、child processのID整合を確認する。</li><li>agentgatewayのIR変換でmulti-candidate Gemini、custom tool、thought signature、reasoning replay、token accountingをgolden test化する。</li><li>Vertex Claudeのkey順修正前後でcache read token、cost、P95、full miss率を測る。</li><li>gooseで同じtag setの複数memoryを保存し、再起動後も全件retrieveできること。</li><li>OpenSandboxの大規模IPv6 deny setをdirect netlink／fallback双方で適用し、silent truncationがないこと。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>agentgatewayの存在oracle、IR統合、Vertex cache修正のrelease収録。</li><li>認可失敗のbody・latency・audit logに別の存在oracleが残らないか。</li><li>Agent Router修正のrelease化とmergeGateways／MergeBackends回帰。</li><li>OpenSandbox request IDのOTel trace連携とlog injection耐性。</li><li>OSEP-0028／0032の1.3.1 stable収録。</li><li>MCP Kiro対応のversion・transport・interop。</li><li>A2A、AGENTS.md、OpenEnv、Agent Skills、Open Responsesの静穏状態。</li><li>AAIF TC、WG、proposal、新規加入・卒業、security advisory。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "agentgateway: authorize writes before If-None-Match existence check",
+      "https://github.com/agentgateway/agentgateway/commit/bbde037083adcc01867cfdfba7594c010f9e1da1"
+    ],
+    [
+      "Agent Router: resolve forward proxy from snapshot-owning Gateways",
+      "https://github.com/theagentrouter/agent-router/commit/604c4168bccc616ee465c94f1e03f9ccc5449579"
+    ],
+    [
+      "OpenSandbox: propagate ingress request ID into command execution",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/244d03e6c194563416689973949e0582511487e1"
+    ],
+    [
+      "agentgateway: Chat Completions and Responses through shared IR",
+      "https://github.com/agentgateway/agentgateway/commit/6bfca0ef68eb25b61b94b14e55fb79f8a9f402b9"
+    ],
+    [
+      "agentgateway: buffered Vertex Gemini replies through shared IR",
+      "https://github.com/agentgateway/agentgateway/commit/abc48e35e2a1ed2786d9e41c96748f71d1a79cc1"
+    ],
+    [
+      "agentgateway: stabilize Vertex Claude prompt cache key order",
+      "https://github.com/agentgateway/agentgateway/commit/4b6297c7d73b223d8efd498b94916690e84991ac"
+    ],
+    [
+      "goose: retain every memory sharing a tag set",
+      "https://github.com/aaif-goose/goose/commit/e04fe72f40c6f69a412e5007e09a7a2457a0ad53"
+    ],
+    [
+      "MCP: add Kiro to extension client matrix",
+      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/f440e1ea5997b8d47a736435652f99ccb7b5eeed"
+    ],
+    [
+      "OpenSandbox: direct netlink batches and persistent gateway DNS table",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/1795663cf542d55b210f20296c88bd20d1bc0e2d"
+    ],
+    [
+      "OpenSandbox: update OSEP-0028, OSEP-0029 and OSEP-0032 status",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/f4ea5e07040d26d8b7d69f873295411e7f744ad0"
+    ],
+    [
+      "OpenSandbox: classify non-regular upload target as client error",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/ba42497ceec46d53be487e7c1a179352f8b3ccf5"
+    ],
+    [
+      "agentgateway Releases",
+      "https://github.com/agentgateway/agentgateway/releases"
+    ],
+    [
+      "goose Releases",
+      "https://github.com/aaif-goose/goose/releases"
+    ],
+    [
+      "Agent Router Releases",
+      "https://github.com/theagentrouter/agent-router/releases"
+    ],
+    [
+      "OpenSandbox Releases",
+      "https://github.com/opensandbox-group/OpenSandbox/releases"
+    ],
+    [
+      "A2A Releases",
+      "https://github.com/a2aproject/A2A/releases"
+    ],
+    [
+      "AAIF Projects",
+      "https://aaif.io/projects"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Working Group Proposals",
+      "https://github.com/aaif/working-group-proposals"
+    ],
+    [
+      "AGENTS.md",
+      "https://github.com/agentsmd/agents.md"
+    ],
+    [
+      "OpenEnv",
+      "https://github.com/openenvproject/openenv"
+    ],
+    [
+      "Agent Skills",
+      "https://github.com/agentskills/agentskills"
+    ],
+    [
+      "Open Responses",
+      "https://github.com/openresponses/openresponses"
+    ]
+  ]
+},
+{
   "date": "2026-12-10",
   "level": "HIGH",
   "tags": [
