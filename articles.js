@@ -1,6 +1,154 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-13",
+  "level": "HIGH",
+  "tags": [
+    "Security",
+    "Operations",
+    "MCP",
+    "A2A"
+  ],
+  "title": "Resolver caller認証を4 SDKへ統一",
+  "summary": "OpenSandboxがES512/JWKS検証をGo・JS・Kotlin・C#へ展開。agentgatewayはBedrock変換を共通IRへ寄せた。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>OpenSandbox mainで、OSEP-0025のresolver caller-auth verifierとJWKS clientがGo、JavaScript、Kotlin、C#の4 SDKへ同時に実装された。ES512署名、issuer・audience・pool、<code>kid</code>、鍵用途を検証し、JWKS取得はHTTPSとCA検証を必須にする。共有cross-language test vectorも拡張され、各言語の拒否条件を揃えた。agentgatewayではbuffered Bedrock trafficとResponses↔Messages変換が共通LLM IRを通るようになった。goose mainはChatGPT Codex providerへ新モデル属性、context limit、<code>prompt_cache_key</code>を追加した。</p><p><strong>分析：</strong>本日の主題は「認証とprovider変換を、言語やAPIごとの個別実装から共有contractへ移す」ことだ。sandbox resolverの呼び出し元を全SDKで同じ条件により検証できれば、ある言語だけfail openになる差を減らせる。一方、共通IRは変換の一貫性を上げるが、欠落が全providerへ波及するためgolden testとnegative testが運用上の防波堤になる。資格情報解決経路へ直接関わるためHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>OpenSandbox — OSEP-0025を4 SDKへ展開：</strong>各SDKにES512 JWT verifierとJWKS clientを追加した。実装は期待issuer／audience、許可pool、許可algorithm、<code>kid</code>とJWKの対応を検査する。JWKS clientにはresponse size上限、fetch timeout、同時取得上限、bounded cache、negative cache、singleflight相当の重複抑制が入り、鍵配布endpointの障害や未知<code>kid</code>によるfetch stormを抑える。後続修正ではC#のcertificate chain／EKU、JavaScriptのstreaming size limitとIPv6正規化、Kotlinのsingleflightと<code>kid</code>長制限を強化した。</p><p><strong>agentgateway — Bedrock／Messages変換を共通IRへ：</strong>buffered Bedrock trafficとOpenAI Responses形式からAnthropic Messages providerへのrequest／reply変換をLLM IRへ統合した。個別translatorの分岐を減らし、tool call、reasoning、usage、stop reasonを同じ中間表現で扱う方向が進んだ。Responses-to-Anthropic input listのgolden testも追加されている。</p><p><strong>goose — provider capabilityを明示：</strong>ChatGPT Codex providerのモデルごとにreasoning levelとcontext limitを定義し、session ID由来のhashを<code>prompt_cache_key</code>とheaderへ設定する変更がmainへ入った。正式版は引き続き1.63.0で、この差分のrelease収録は未確認である。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>前回のKiro extension matrix追加以降、仕様本体・正式releaseの新規差分なし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>前回以降のcommit、仕様・ガバナンス変更なし。</li><li><strong>goose：</strong>ChatGPT Codex providerで新モデル属性、context limit、<code>max</code> reasoning、session由来のprompt cache keyを追加。正式版は1.63.0のまま。</li><li><strong>agentgateway：</strong>buffered BedrockとResponses↔Messages変換を共通LLM IRへ統合し、golden testを追加。正式版は1.8.1で、main差分の収録は未確認。</li><li><strong>A2A：</strong>前回のLocus integration文書追加以降、protocol release・重要commitなし。正式版は1.0.1。</li><li><strong>Agent Router：</strong>前回確認したClaude thinking保持とGemini XHIGH対応以降、重要な新規commitなし。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>OSEP-0025 verifier／JWKS clientをGo・JS・Kotlin・C#へ実装し、共通test vectorと各言語のhardeningを追加。release page上の正式版は1.3.0で、今回のmain差分は未収録。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更なし。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsには前回以降の新規commitがなく、新規加入・卒業・lifecycle変更も確認できなかった。AAIF公式が列挙する中核対象はMCP、goose、AGENTS.md、A2A、agentgatewayなどで、今回の変化は新規project追加ではなく既存実装の安全性・相互運用性の前進である。AGNTCon + MCPCon North America 2027は2027年4月28–29日にサンフランシスコで開催予定だが、本日新たな登壇・認定発表は確認できなかった。</p><p><strong>分析：</strong>OpenSandboxのcross-language vectorは正式なAAIF conformance制度ではない。しかし、同じJWT／JWKを複数SDKへ与え、許可・拒否結果を一致させる仕組みは、将来の適合性試験に近い実務的な基盤になる。ガバナンス上はproposal、main commit、release、conformance認定を別々に記録すべきだ。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>第一は<em>cross-language security contract</em>である。暗号algorithm、issuer、audience、鍵用途、certificate chain、未知<code>kid</code>の扱いを言語別の慣習へ委ねず、同一vectorで固定する。</p><p>第二はJWKS取得経路そのものの防御である。署名検証が正しくても、無制限response、同時fetch、negative miss、CA設定が弱ければDoSや鍵差し替えの入口になる。size、timeout、concurrency、cache、TLSを一つのthreat modelとして扱う必要がある。</p><p>第三はLLM protocol変換のhub-and-spoke化である。provider間をpairwise translatorで結ぶ代わりに共通IRへ集約すると実装量は減るが、reasoning block、tool結果、usage、stop reasonのlossを共通golden corpusで検出する必要がある。第四はsession単位のprompt cache identityで、単純な会話ID送信ではなくinstanceとsessionをhashした安定keyへ寄せる動きが見える。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>同一のES512 token／JWKSをGo、JavaScript、Kotlin、C#へ与え、正常系とissuer、audience、pool、algorithm、<code>kid</code>、期限、署名改ざんの拒否結果が一致すること。</li><li>JWKS endpointへ巨大body、遅延、5xx、未知<code>kid</code>のburst、同一<code>kid</code>同時requestを与え、response limit、timeout、negative cache、singleflight、同時取得上限が働くこと。</li><li>CA chain、EKU、hostname、redirect、IPv4／IPv6表記を変え、custom CA利用時もTLS検証が無効化されないこと。</li><li>鍵rotationで旧鍵cacheと新鍵取得が競合しても、正当なrequestを長時間拒否せず、未知鍵をfail openしないこと。</li><li>agentgatewayでResponses→Anthropic→Responses、Bedrock native→IR→clientのround-tripを行い、tool call ID、reasoning、usage、stop reason、multi-content順序を比較すること。</li><li>gooseでsession再開・process再起動・複数instanceを試し、prompt cache keyが同一session内で安定し、別session／instance間で衝突しないこと。</li><li>main-only機能はcommit pin、SBOM、rollback、release昇格条件を運用台帳へ記録すること。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>OpenSandbox OSEP-0025 verifierのPython SDK追加と、5 SDKすべてでの共通vector完了。</li><li>ES512/JWKS実装のrelease収録、security review、鍵rotation・revocation仕様。</li><li>JWKS negative cacheがrotation直後の正当な新鍵を過度に拒否しないか。</li><li>agentgateway共通IRのstreaming経路、Claude thinking／signature、Bedrock tool useのgolden coverage。</li><li>gooseの新モデル・prompt cache key変更の次期release収録とcache hit率。</li><li>MCP、A2A、AGENTS.md、Agent Routerの静穏状態と次回release。</li><li>AAIF TC、WG、project proposal、新規加入・卒業、security advisory、conformance／certification。</li><li>AGNTCon + MCPCon 2027のsession、workshop、適合性・security testing関連発表。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "OpenSandbox: Go OSEP-0025 ES512 verifier and JWKS client",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/e211e95d921b99819868ef390a067f1f960d6335"
+    ],
+    [
+      "OpenSandbox: JavaScript OSEP-0025 verifier and JWKS client",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/8a2ed561e9adc8d0979cb064e20f19f60f903e4a"
+    ],
+    [
+      "OpenSandbox: Kotlin OSEP-0025 verifier and JWKS client",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/8f4d5b3c851fd19e486d72b6f8a1ec578530410d"
+    ],
+    [
+      "OpenSandbox: C# OSEP-0025 verifier and guide",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/4c2d786a15d83899bd6db0477c62993d2bcac897"
+    ],
+    [
+      "OpenSandbox: shared OSEP-0025 cross-language vectors",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/21587237ea173fd25d9c6e43d47acd1cff7e9037"
+    ],
+    [
+      "OpenSandbox: SDK verifier hardening",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/fc807ddf7841789df3ff1d18db65ac3802b686fc"
+    ],
+    [
+      "OpenSandbox: EKU, IPv6 and kid bound follow-up",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/e03dd92b58039c82322221811105461dfc46d280"
+    ],
+    [
+      "agentgateway: buffered Bedrock traffic through IR",
+      "https://github.com/agentgateway/agentgateway/commit/c5978a35fce9d7f2867549e123bf459b9cd8b4cf"
+    ],
+    [
+      "agentgateway: Responses and Messages providers through IR",
+      "https://github.com/agentgateway/agentgateway/commit/1ae55cff3baf596b5296d27b658a054217bef8de"
+    ],
+    [
+      "agentgateway: Responses-to-Anthropic golden test",
+      "https://github.com/agentgateway/agentgateway/commit/4689b2f994e5e3ae3ff8e9ed5e64a6eec0a18ba5"
+    ],
+    [
+      "goose: ChatGPT Codex model and cache support",
+      "https://github.com/aaif-goose/goose/commit/b87aff279222ebf269f228651120043023c749bf"
+    ],
+    [
+      "goose v1.63.0",
+      "https://github.com/aaif-goose/goose/releases/tag/v1.63.0"
+    ],
+    [
+      "MCP Releases",
+      "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+    ],
+    [
+      "AGENTS.md",
+      "https://github.com/agentsmd/agents.md"
+    ],
+    [
+      "agentgateway Releases",
+      "https://github.com/agentgateway/agentgateway/releases"
+    ],
+    [
+      "A2A Releases",
+      "https://github.com/a2aproject/A2A/releases"
+    ],
+    [
+      "Agent Router Releases",
+      "https://github.com/theagentrouter/agent-router/releases"
+    ],
+    [
+      "OpenSandbox Releases",
+      "https://github.com/opensandbox-group/OpenSandbox/releases"
+    ],
+    [
+      "AAIF About",
+      "https://aaif.io/about"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Working Group Proposals",
+      "https://github.com/aaif/working-group-proposals"
+    ],
+    [
+      "AGNTCon + MCPCon North America 2027 keynote announcement",
+      "https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-first-keynote-speakers-for-agntcon-mcpcon-north-america-2027"
+    ],
+    [
+      "Agent Skills",
+      "https://github.com/agentskills/agentskills"
+    ],
+    [
+      "Open Responses",
+      "https://github.com/openresponses/openresponses"
+    ],
+    [
+      "OpenEnv",
+      "https://github.com/openenv/OpenEnv"
+    ]
+  ]
+},
+{
   "date": "2026-12-12",
   "level": "HIGH",
   "tags": [
