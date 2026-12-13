@@ -1,6 +1,130 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-14",
+  "level": "MEDIUM",
+  "tags": [
+    "Operations",
+    "Security",
+    "MCP",
+    "A2A"
+  ],
+  "title": "999 sandboxのegress更新を測定可能に",
+  "summary": "OpenSandboxがegress scale試験とrefresh chunkingを追加。大規模policy更新の遅延・失敗・資源消費を可視化した。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>OpenSandbox mainに、単一Fastlet／Egress上で32、128、512、999 sandboxを段階的に起動する<code>egress-scale</code> benchmarkが追加された。各tierで追加1 sandboxのcreate latencyを測り、NetworkPolicyのallow／revoke、CredentialVault rotation、それらを同時に行う<code>2N</code> update waveについて、guest内での反映時間とEgress／FastletのCPU、memory、FD、thread、nftables行数を記録する。同時にconnection refresh処理はsubjectを最大32件ずつchunk化し、conntrack読取とnft更新へtimeoutを設け、chunk間でlockを解放する設計へ変更された。</p><p><strong>分析：</strong>本日の進展は新機能の追加というより、Agent sandboxを数百～千規模へ増やした時の「更新が終わったか」「denyがいつ効いたか」「control planeが詰まっていないか」を証拠化することにある。実装はmain段階で正式releaseではないためMEDIUMとしたが、multi-tenant Agent基盤のcapacity planningとchange safetyには重要である。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>OpenSandbox egress-scale suite：</strong>通常の<code>all</code>からは除外されたopt-in試験として追加された。単一node／Fastletへ対象を限定し、32→128→512→999のlive tierを作る。各tierでmarginal create latencyを測った後、policy allow、policy revoke、credential rotation、両方の同時waveを実行し、guest内echoによるdataplane到達性まで検証する。Batch failure rate、enforcement timeout、CPU throttling、RSS、open FD、goroutine、nftables行数をreportへ残せる。</p><p><strong>Egress refresh chunking：</strong>従来のconnection refreshは大規模subject集合を一度に処理すると、netlink wire budget超過や長いlock保持につながり得た。今回、最大32 subjectとwire byte上限で分割し、conntrack読取をlock外へ移動、各kernel操作を5秒でbounded化した。512 active subjectが複数transactionへ分割され、policy／DNS updateがchunk間へ割り込めるtestも追加された。</p><p><strong>失敗境界の修正：</strong>一時失敗後のpending redeliveryが成功時に消えず、idle leaseを更新し続ける経路を修正。重複IPは最大clamped TTLをkernelとmemory mirrorで一致させた。High-density soakの削除は同時64件、最大5回retryに制限し、1,500～2,000 sandboxの一斉削除がserverのconcurrency limitを越えて503や残留sandboxを生むのを抑える。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>前回以降、仕様本体・release・重要commitなし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>新規commit、仕様・ガバナンス変更なし。</li><li><strong>goose：</strong>前回確認したprovider capability／prompt cache key以降の重要差分なし。正式版は1.63.0。</li><li><strong>agentgateway：</strong>前回のBedrock／Messages共通IR化以降の新規重要commitなし。正式版は1.8.1。</li><li><strong>A2A：</strong>protocol release・重要commitなし。正式版は1.0.1。</li><li><strong>Agent Router：</strong>新規重要commitなし。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong><code>egress-scale</code>、refresh chunking、TTL mirror整合、full snapshot cloneのdisk除外、soak deleteのbounded concurrencyをmainへ追加。最新公開版は1.3.1-rc.4で、今回の差分は未収録。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規release・仕様変更なし。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsには前回以降のcommitがなく、新規加入、卒業、lifecycle変更も確認できなかった。AAIFの公式発表上は10 hosted projectsの状態が続いている。新しいconformance、certification、security advisoryの発表も確認できない。</p><p><strong>分析：</strong><code>egress-scale</code>のtierやfailure gateはOpenSandbox固有のbenchmark contractであり、AAIF標準や認定基準ではない。ただし、policy反映時間、credential rotation、resource saturationを同じreport schemaで残す設計は、将来sandbox runtimeを比較する際の実用的な相互運用指標になり得る。main commit、RC、stable release、標準適合を同じ成熟度として扱わないことが重要だ。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>分析：</strong>第一は<em>marginal capacity</em>の測定である。平均create時間だけでなく、既に999 sandboxが存在する状態で「もう1個」を追加する遅延を見ることで、index、nftables、scheduler、memory pressureの非線形な劣化を検出できる。</p><p>第二はchange propagationをend-to-endで測る流れである。APIが成功した時刻ではなく、guestからallow／denyが観測できた時刻までをenforcement windowとする。CredentialVault rotationとNetworkPolicyを同時に動かす<code>2N</code> waveは、独立に成功する更新同士が競合した時の実挙動を確認する。</p><p>第三はlarge state reconciliationのchunkingである。1回の巨大transactionを小さく分け、byte budget、件数、timeoutを明示し、chunk間で他の更新を通す。第四はbenchmark cleanup自体をproduction workloadとして扱う考え方で、削除stormにもconcurrency limit、timeout、retry budgetが必要になる。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>PoCでは次を確認したい。</p><ul><li>32／128／512／999 tierでP50・P95・P99 create latency、追加1 sandboxのmarginal latency、Egress／FastletのCPU throttling、RSS、FD、thread、nftables行数を比較する。</li><li>Policy allow／revoke、credential rotation、<code>2N</code> waveについてAPI完了時刻とguestでの実効時刻を分け、最大enforcement windowと失敗率を記録する。</li><li>512以上のactive connectionでrefreshが複数chunkへ分割され、policy／DNS更新がlock待ちで停止しないことを確認する。</li><li>Conntrack read、netlink commitの遅延・timeoutを注入し、loop全体が停止せず、次tickで回復し、失敗metricとslow warningが残ることを確認する。</li><li>同一IPへ異なるDNS TTLを返し、kernel nft elementとmemory mirrorが最大clamped TTLで一致し、期限後にidle leaseが消えることを確認する。</li><li>1,500～2,000 sandboxを削除し、同時64・最大5回retryで503、drain timeout、Expired CR、残留resourceが抑えられるか測る。</li><li>Benchmarkがnode labelや一時Serviceを終了時に復元・削除するか、異常終了後のcleanup手順も検証する。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li><code>egress-scale</code>とrefresh chunkingの1.3.1 stableまたは次期release収録。</li><li>999超、複数Fastlet／node、multi-tenant条件でのbenchmark拡張。</li><li>Refresh chunk件数32、5秒timeout、wire byte上限の実環境チューニング指針。</li><li>Credential rotationとpolicy revokeの競合時に一時的なfail openが発生しないか。</li><li>Pending redelivery、TTL mirror、conntrack streamingの長時間soak結果。</li><li>MCP、A2A、AGENTS.md、goose、agentgateway、Agent Routerの静穏状態と次回release。</li><li>AAIF TC、WG、project proposal、新規加入・卒業、conformance、security advisory。</li><li>Agentic Ops向けbenchmark指標がAAIF横断のevent／certificationへ発展するか。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "OpenSandbox: add egress-scale benchmark suite",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/6e6af7f01fb5f06350ee9c15bd7a3eba511f8c9c"
+    ],
+    [
+      "OpenSandbox: harden egress-scale failure gates",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/910dcb9540f48f8c43f1e3b41465ca2c8dff0093"
+    ],
+    [
+      "OpenSandbox: egress refresh chunking",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/8ed74a9119d3ad87f40e177f4a7e0d27fc01ca4a"
+    ],
+    [
+      "OpenSandbox: pending cleanup and TTL mirror sync",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/f886715e2fde7b31e89ff5278e04b24a3a154131"
+    ],
+    [
+      "OpenSandbox: bound high-density soak deletes",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/a5c388bb6f89f6be3fc544a4a03ee557d3ba1a27"
+    ],
+    [
+      "OpenSandbox Releases",
+      "https://github.com/opensandbox-group/OpenSandbox/releases"
+    ],
+    [
+      "MCP Releases",
+      "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+    ],
+    [
+      "AGENTS.md",
+      "https://github.com/agentsmd/agents.md"
+    ],
+    [
+      "goose Releases",
+      "https://github.com/aaif-goose/goose/releases"
+    ],
+    [
+      "agentgateway Releases",
+      "https://github.com/agentgateway/agentgateway/releases"
+    ],
+    [
+      "A2A Releases",
+      "https://github.com/a2aproject/A2A/releases"
+    ],
+    [
+      "Agent Router Releases",
+      "https://github.com/theagentrouter/agent-router/releases"
+    ],
+    [
+      "AAIF News",
+      "https://aaif.io/news"
+    ],
+    [
+      "AAIF Technical Committee",
+      "https://github.com/aaif/technical-committee"
+    ],
+    [
+      "AAIF Project Proposals",
+      "https://github.com/aaif/project-proposals"
+    ],
+    [
+      "AAIF Working Group Proposals",
+      "https://github.com/aaif/working-group-proposals"
+    ],
+    [
+      "AAIF: four new projects and 10-project portfolio",
+      "https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox"
+    ],
+    [
+      "Agent Skills",
+      "https://github.com/agentskills/agentskills"
+    ],
+    [
+      "Open Responses",
+      "https://github.com/openresponses/openresponses"
+    ],
+    [
+      "OpenEnv",
+      "https://github.com/openenv/OpenEnv"
+    ]
+  ]
+},
+{
   "date": "2026-12-13",
   "level": "HIGH",
   "tags": [
