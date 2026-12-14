@@ -1,6 +1,122 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
 {
+  "date": "2026-12-15",
+  "level": "HIGH",
+  "tags": [
+    "Security",
+    "Operations",
+    "MCP",
+    "A2A"
+  ],
+  "title": "OpenSandbox 1.3.1、隔離運用をstableへ",
+  "summary": "高速snapshot、ES512認証、egress防御、W3C traceをserver・CLI・全5 SDKへ正式収録した。",
+  "sections": [
+    {
+      "heading": "今日のシグナル",
+      "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1 stableが公開され、platform image、Helm chart、server、CLI、Python／JavaScript／Kotlin／C#／Goの全5 SDKが同じ1.3.1として配布された。前日までrelease candidateだったzero-stall snapshot、OSEP-0025 ES512/JWKS caller認証、egress scan quarantine、W3C OpenTelemetry trace、cgroup v2 QoS、pool-only createが正式なupgrade対象になった。</p><p><strong>分析：</strong>今回の重要点は個別機能の新規性より、security・observability・runtime APIが一つのBOMへ固定されたことである。main commitを個別にpinしていたPoCは、stable artifactへ移し、互換性・rollback・監査証跡を再評価できる段階に入った。認証境界とbreaking changeを含むためHIGHとした。</p>"
+    },
+    {
+      "heading": "重要ニュース",
+      "html": "<p><strong>OpenSandbox 1.3.1：</strong>4 GiBのRootfsOnly pause前flushを19.8秒から1.0msへ短縮したonline pre-flush、OCI upload完了前でもlocal checkpointを利用するPublishing state、layered Diff memory snapshotを収録した。serverはES512署名鍵とRFC 7517 JWKSを提供し、全SDKにverified-HTTPS JWKS clientとresolver caller verifierを搭載する。</p><p><strong>安全運用：</strong>Kubernetesの<code>secureAccess: true</code> sandboxでは<code>execd</code>自身にaccess tokenを強制し、未認証のpod-IP callerを401で拒否する。egress scan detectionはoff／detect／quarantineを管理者が選択できる。ASGIのactive request concurrencyを制限し、超過時は503を返す。validation errorは422から400へ変更され、未実装のisolated-session <code>diff_supported</code>／<code>commit_supported</code>は全SDKから削除されたため、client側の互換性確認が必要である。</p><p><strong>mainの次期差分：</strong>stable後のmainではE2B互換shimにnative lifecycle clientが追加された。readは限定的にretryする一方、mutationは一度だけ送信し、response loss、createの429、metadata patchの404を「適用済みか不明なambiguous outcome」として扱う。caller deadlineを優先し、既定はcreate 45秒、その他15秒へ分離された。</p>"
+    },
+    {
+      "heading": "OSS別アップデート",
+      "html": "<ul><li><strong>MCP：</strong>安定仕様は2026-07-28のまま。Swift SDK maintainer 1名がemeritusへ移動したが、protocol変更ではない。</li><li><strong>AGENTS.md：</strong>LF ProjectsのTechnical Charterをrepositoryへ追加・改名。format仕様そのものの変更は確認できない。</li><li><strong>goose：</strong>tool response数が奇数の際、context compactionが対象を取り切れない不具合を修正。正式版は1.63.0のまま。</li><li><strong>agentgateway：</strong><code>Mcp-Method</code>、<code>Mcp-Name</code>、<code>Mcp-Session-Id</code>、<code>MCP-Protocol-Version</code>の重複headerを拒否。OTel属性は<code>legacy</code>／<code>duplicate</code>／<code>latest</code>で段階移行でき、独自属性を<code>agw.*</code>、標準項目をsemantic conventionsへ寄せた。正式版は1.8.1で、これらはmain差分。</li><li><strong>A2A：</strong>移動済みdocument linkの修正のみ。protocol releaseは1.0.1のまま。</li><li><strong>Agent Router：</strong>複数MCP backendを集約する際にbackend server instructionsをforwardする修正と、MCP main HTTPRouteを名前prefixではなくownershipで識別する修正を確認。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>1.3.1 stableを公開。stable後のmainではE2B shimのnative lifecycle clientとambiguous write分類を追加。</li><li><strong>Agent Skills：</strong>AAIF donationに伴うGOVERNANCE.mdとMAINTAINERS.mdを追加。</li><li><strong>Open Responses：</strong>Technical Charterとmaintainer rosterをrepository rootへ分離し、TSC責務を参照しやすくした。</li><li><strong>OpenEnv：</strong>重要な新規releaseなし。sync client teardownとmulti-server routingなどのmain修正を継続監視する。</li></ul>"
+    },
+    {
+      "heading": "ガバナンスと標準化",
+      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committeeのproject tableは10 projectを維持しており、新規加入・卒業は確認できない。現在の表ではAgent Skills、AGENTS.md、goose、MCP、Open ResponsesがImpact Stage、Agent Router、A2A、agentgateway、OpenEnvがGrowth Stage、OpenSandboxがSandbox Stageと記載されている。今回、新しいstage昇格が発表されたとは確認できないため、表の整理と正式なlifecycle決定を混同しない。</p><p>Agent SkillsはLead Maintainer、Core Maintainer、Maintainer、TSC Representativeの役割と選任・退任ルールを文書化し、membershipは雇用主ではなく個人に属すると明記した。Open ResponsesもLF Projects Technical Charterと初期TSCを担うmaintainer rosterをroot文書へ固定した。AGENTS.mdもTechnical Charterをrepositoryへ追加した。</p><p><strong>分析：</strong>AAIFの新規project群は、寄贈発表から「誰が仕様を変更できるか」「意思決定に異議を申し立てる経路は何か」をrepository内で検証できる段階へ進んでいる。採用側は仕様versionだけでなく、maintainer quorum、TSC責務、退任・後継手続もsupply-chain risk台帳へ含めるべきである。</p>"
+    },
+    {
+      "heading": "技術トレンド",
+      "html": "<p><strong>stable BOM化：</strong>runtime、gateway、SDK、security verifier、trace schemaを同一releaseへ束ねる動きが強い。Agent基盤ではcontrol planeだけを更新してもSDKやsidecarとの契約がずれるため、BOM単位のcanaryが必要になる。</p><p><strong>曖昧な成功の型付け：</strong>E2B shimはmutation timeoutや429を単純な失敗としてretryせず、「serverが既に適用した可能性」を明示する。Agentic Opsではcreate／delete／metadata patchの再送が重複resourceや意図しない削除を生むため、outcomeをsuccess／definite failure／ambiguousへ分け、ambiguous時はread-after-writeで収束させる設計が重要になる。</p><p><strong>観測schemaのmigration：</strong>agentgatewayはOTel属性を一括renameせず、legacy→duplicate→latestの三段階で移す。protocol gatewayのdashboard、alert、redaction ruleを停止せずsemantic conventionsへ寄せる実践例である。</p><p><strong>header cardinalityの検証：</strong>MCP routing・session・version headerをsingle-valuedとすることで、proxyとbackendが異なる値を選ぶ曖昧性を閉じる。これはHTTP request smugglingと同様、複数hopの解釈差を防ぐ基本境界である。</p>"
+    },
+    {
+      "heading": "Agentic Opsへの示唆",
+      "html": "<p>OpenSandbox 1.3.1のupgrade PoCでは次を確認したい。</p><ul><li>1.3.0／RCからstableへ上げ、server、CLI、全SDK、Helm chart、image digestが同一BOMへ揃うこと。</li><li><code>secureAccess</code> sandboxのpod IPへ直接接続し、<code>/ping</code>／<code>/ready</code>以外がtokenなしで401になること。<code>poolRef</code>との禁止組合せも400になること。</li><li>ES512 tokenでissuer、audience、pool、<code>kid</code>、期限、TLS CAを変え、5 SDKの許可・拒否が一致すること。</li><li>pause中にexec trafficを流し、P99停止窓、Publishing中のresume、連続Diff snapshot、OverlayBD recoveryを測ること。</li><li>scan detectionをdetect→quarantineへ段階導入し、誤検知時のpause、監査event、復旧権限を確認すること。</li><li>422を前提とするclient、削除済みcapability field、SSE terminal event必須化についてcontract testを更新すること。</li><li>agentgatewayでは<code>otelAttributeNames: duplicate</code>で旧・新dashboardを並行比較し、redaction ruleが<code>agw.*</code>にも効くことを確認してからlatestへ移すこと。</li><li>重複MCP header、集約backendのserver instructions、compaction後のtool response対応をE2E regressionへ追加すること。</li><li>E2B shimのambiguous mutationでは自動retryせず、request IDとresource lookupによるreconciliationを行うこと。</li></ul>"
+    },
+    {
+      "heading": "要ウォッチ項目",
+      "html": "<ul><li>OpenSandbox 1.3.1のsecurity advisory、upgrade issue、rollback実績。</li><li>1.3.1で前日確認したegress-scale／refresh chunkingがすべて収録されたかのBOM照合。</li><li>E2B shim native lifecycle clientの外部公開、conformance、idempotency key対応。</li><li>agentgatewayのOTel latest既定化時期とattribute compatibility期限。</li><li>重複MCP header拒否が次期agentgateway releaseへ収録される時期。</li><li>Agent Routerのbackend instructions集約時の優先順位・conflict処理。</li><li>Agent Skills、Open Responses、AGENTS.mdのTSC代表、meeting minutes、release承認手順。</li><li>AAIF TC term更新、project lifecycle stageの正式な昇格・降格決議、新規proposal。</li><li>MCP、A2A、goose、Agent Routerの次期stable releaseとsecurity修正。</li></ul>"
+    }
+  ],
+  "sources": [
+    [
+      "OpenSandbox 1.3.1 release",
+      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1"
+    ],
+    [
+      "OpenSandbox: native sandbox lifecycle client",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/31a289da04589a21b391f5e022109efa61c16926"
+    ],
+    [
+      "OpenSandbox: preserve ambiguous writes and response errors",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/c5a05348d56d7b9c5f45775bbc21f30621cce5a1"
+    ],
+    [
+      "OpenSandbox: honor native request deadlines",
+      "https://github.com/opensandbox-group/OpenSandbox/commit/1b5aa1efe6f797a723561604588d20e9a2462134"
+    ],
+    [
+      "agentgateway: reject repeated MCP routing and session headers",
+      "https://github.com/agentgateway/agentgateway/commit/c90e2d793b0c29d3d578be13a07265b6cae10bfc"
+    ],
+    [
+      "agentgateway: migrate OTel attribute names",
+      "https://github.com/agentgateway/agentgateway/commit/bd22be7681de624d36a95f805f8487472d56b14b"
+    ],
+    [
+      "Agent Router: forward MCP backend server instructions",
+      "https://github.com/theagentrouter/agent-router/commit/7b2f365fdd6c35260dc95f4d570552be959f03c4"
+    ],
+    [
+      "Agent Router: identify MCP routes by ownership",
+      "https://github.com/theagentrouter/agent-router/commit/32876845feea67e048241e756d42e383b7519b15"
+    ],
+    [
+      "goose: fix odd-count tool response compaction",
+      "https://github.com/aaif-goose/goose/commit/6c4ab23bb97632e3a166c87c98bfd5fdb9c194a8"
+    ],
+    [
+      "MCP: Swift SDK maintainer emeritus update",
+      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/583690ba12fa3fd1c30a316495151226ac37f090"
+    ],
+    [
+      "AGENTS.md Technical Charter",
+      "https://github.com/agentsmd/agents.md/commit/d001185d792eb6402a58e4cbef1c228b309ec25d"
+    ],
+    [
+      "Agent Skills governance and maintainers",
+      "https://github.com/agentskills/agentskills/commit/83021e2be457a9b6679148719c1f6074f0ad975e"
+    ],
+    [
+      "Open Responses charter and maintainer roster",
+      "https://github.com/openresponses/openresponses/commit/dce9ddb91921427c2ba06901c7dfaf0cc7056799"
+    ],
+    [
+      "AAIF Technical Committee project table",
+      "https://github.com/aaif/technical-committee/commit/ac08e71a9073be6cf7f8c77bb0ad913893fe6d87"
+    ],
+    [
+      "A2A releases",
+      "https://github.com/a2aproject/A2A/releases"
+    ],
+    [
+      "agentgateway releases",
+      "https://github.com/agentgateway/agentgateway/releases"
+    ],
+    [
+      "goose releases",
+      "https://github.com/aaif-goose/goose/releases"
+    ],
+    [
+      "AAIF News",
+      "https://aaif.io/news"
+    ]
+  ]
+},
+{
   "date": "2026-12-14",
   "level": "MEDIUM",
   "tags": [
