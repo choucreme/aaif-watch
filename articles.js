@@ -1,1309 +1,1417 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
-{
-  "date": "2026-12-15",
-  "level": "HIGH",
-  "tags": [
-    "Security",
-    "Operations",
-    "MCP",
-    "A2A"
-  ],
-  "title": "OpenSandbox 1.3.1、隔離運用をstableへ",
-  "summary": "高速snapshot、ES512認証、egress防御、W3C traceをserver・CLI・全5 SDKへ正式収録した。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1 stableが公開され、platform image、Helm chart、server、CLI、Python／JavaScript／Kotlin／C#／Goの全5 SDKが同じ1.3.1として配布された。前日までrelease candidateだったzero-stall snapshot、OSEP-0025 ES512/JWKS caller認証、egress scan quarantine、W3C OpenTelemetry trace、cgroup v2 QoS、pool-only createが正式なupgrade対象になった。</p><p><strong>分析：</strong>今回の重要点は個別機能の新規性より、security・observability・runtime APIが一つのBOMへ固定されたことである。main commitを個別にpinしていたPoCは、stable artifactへ移し、互換性・rollback・監査証跡を再評価できる段階に入った。認証境界とbreaking changeを含むためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>OpenSandbox 1.3.1：</strong>4 GiBのRootfsOnly pause前flushを19.8秒から1.0msへ短縮したonline pre-flush、OCI upload完了前でもlocal checkpointを利用するPublishing state、layered Diff memory snapshotを収録した。serverはES512署名鍵とRFC 7517 JWKSを提供し、全SDKにverified-HTTPS JWKS clientとresolver caller verifierを搭載する。</p><p><strong>安全運用：</strong>Kubernetesの<code>secureAccess: true</code> sandboxでは<code>execd</code>自身にaccess tokenを強制し、未認証のpod-IP callerを401で拒否する。egress scan detectionはoff／detect／quarantineを管理者が選択できる。ASGIのactive request concurrencyを制限し、超過時は503を返す。validation errorは422から400へ変更され、未実装のisolated-session <code>diff_supported</code>／<code>commit_supported</code>は全SDKから削除されたため、client側の互換性確認が必要である。</p><p><strong>mainの次期差分：</strong>stable後のmainではE2B互換shimにnative lifecycle clientが追加された。readは限定的にretryする一方、mutationは一度だけ送信し、response loss、createの429、metadata patchの404を「適用済みか不明なambiguous outcome」として扱う。caller deadlineを優先し、既定はcreate 45秒、その他15秒へ分離された。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>安定仕様は2026-07-28のまま。Swift SDK maintainer 1名がemeritusへ移動したが、protocol変更ではない。</li><li><strong>AGENTS.md：</strong>LF ProjectsのTechnical Charterをrepositoryへ追加・改名。format仕様そのものの変更は確認できない。</li><li><strong>goose：</strong>tool response数が奇数の際、context compactionが対象を取り切れない不具合を修正。正式版は1.63.0のまま。</li><li><strong>agentgateway：</strong><code>Mcp-Method</code>、<code>Mcp-Name</code>、<code>Mcp-Session-Id</code>、<code>MCP-Protocol-Version</code>の重複headerを拒否。OTel属性は<code>legacy</code>／<code>duplicate</code>／<code>latest</code>で段階移行でき、独自属性を<code>agw.*</code>、標準項目をsemantic conventionsへ寄せた。正式版は1.8.1で、これらはmain差分。</li><li><strong>A2A：</strong>移動済みdocument linkの修正のみ。protocol releaseは1.0.1のまま。</li><li><strong>Agent Router：</strong>複数MCP backendを集約する際にbackend server instructionsをforwardする修正と、MCP main HTTPRouteを名前prefixではなくownershipで識別する修正を確認。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>1.3.1 stableを公開。stable後のmainではE2B shimのnative lifecycle clientとambiguous write分類を追加。</li><li><strong>Agent Skills：</strong>AAIF donationに伴うGOVERNANCE.mdとMAINTAINERS.mdを追加。</li><li><strong>Open Responses：</strong>Technical Charterとmaintainer rosterをrepository rootへ分離し、TSC責務を参照しやすくした。</li><li><strong>OpenEnv：</strong>重要な新規releaseなし。sync client teardownとmulti-server routingなどのmain修正を継続監視する。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committeeのproject tableは10 projectを維持しており、新規加入・卒業は確認できない。現在の表ではAgent Skills、AGENTS.md、goose、MCP、Open ResponsesがImpact Stage、Agent Router、A2A、agentgateway、OpenEnvがGrowth Stage、OpenSandboxがSandbox Stageと記載されている。今回、新しいstage昇格が発表されたとは確認できないため、表の整理と正式なlifecycle決定を混同しない。</p><p>Agent SkillsはLead Maintainer、Core Maintainer、Maintainer、TSC Representativeの役割と選任・退任ルールを文書化し、membershipは雇用主ではなく個人に属すると明記した。Open ResponsesもLF Projects Technical Charterと初期TSCを担うmaintainer rosterをroot文書へ固定した。AGENTS.mdもTechnical Charterをrepositoryへ追加した。</p><p><strong>分析：</strong>AAIFの新規project群は、寄贈発表から「誰が仕様を変更できるか」「意思決定に異議を申し立てる経路は何か」をrepository内で検証できる段階へ進んでいる。採用側は仕様versionだけでなく、maintainer quorum、TSC責務、退任・後継手続もsupply-chain risk台帳へ含めるべきである。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>stable BOM化：</strong>runtime、gateway、SDK、security verifier、trace schemaを同一releaseへ束ねる動きが強い。Agent基盤ではcontrol planeだけを更新してもSDKやsidecarとの契約がずれるため、BOM単位のcanaryが必要になる。</p><p><strong>曖昧な成功の型付け：</strong>E2B shimはmutation timeoutや429を単純な失敗としてretryせず、「serverが既に適用した可能性」を明示する。Agentic Opsではcreate／delete／metadata patchの再送が重複resourceや意図しない削除を生むため、outcomeをsuccess／definite failure／ambiguousへ分け、ambiguous時はread-after-writeで収束させる設計が重要になる。</p><p><strong>観測schemaのmigration：</strong>agentgatewayはOTel属性を一括renameせず、legacy→duplicate→latestの三段階で移す。protocol gatewayのdashboard、alert、redaction ruleを停止せずsemantic conventionsへ寄せる実践例である。</p><p><strong>header cardinalityの検証：</strong>MCP routing・session・version headerをsingle-valuedとすることで、proxyとbackendが異なる値を選ぶ曖昧性を閉じる。これはHTTP request smugglingと同様、複数hopの解釈差を防ぐ基本境界である。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>OpenSandbox 1.3.1のupgrade PoCでは次を確認したい。</p><ul><li>1.3.0／RCからstableへ上げ、server、CLI、全SDK、Helm chart、image digestが同一BOMへ揃うこと。</li><li><code>secureAccess</code> sandboxのpod IPへ直接接続し、<code>/ping</code>／<code>/ready</code>以外がtokenなしで401になること。<code>poolRef</code>との禁止組合せも400になること。</li><li>ES512 tokenでissuer、audience、pool、<code>kid</code>、期限、TLS CAを変え、5 SDKの許可・拒否が一致すること。</li><li>pause中にexec trafficを流し、P99停止窓、Publishing中のresume、連続Diff snapshot、OverlayBD recoveryを測ること。</li><li>scan detectionをdetect→quarantineへ段階導入し、誤検知時のpause、監査event、復旧権限を確認すること。</li><li>422を前提とするclient、削除済みcapability field、SSE terminal event必須化についてcontract testを更新すること。</li><li>agentgatewayでは<code>otelAttributeNames: duplicate</code>で旧・新dashboardを並行比較し、redaction ruleが<code>agw.*</code>にも効くことを確認してからlatestへ移すこと。</li><li>重複MCP header、集約backendのserver instructions、compaction後のtool response対応をE2E regressionへ追加すること。</li><li>E2B shimのambiguous mutationでは自動retryせず、request IDとresource lookupによるreconciliationを行うこと。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>OpenSandbox 1.3.1のsecurity advisory、upgrade issue、rollback実績。</li><li>1.3.1で前日確認したegress-scale／refresh chunkingがすべて収録されたかのBOM照合。</li><li>E2B shim native lifecycle clientの外部公開、conformance、idempotency key対応。</li><li>agentgatewayのOTel latest既定化時期とattribute compatibility期限。</li><li>重複MCP header拒否が次期agentgateway releaseへ収録される時期。</li><li>Agent Routerのbackend instructions集約時の優先順位・conflict処理。</li><li>Agent Skills、Open Responses、AGENTS.mdのTSC代表、meeting minutes、release承認手順。</li><li>AAIF TC term更新、project lifecycle stageの正式な昇格・降格決議、新規proposal。</li><li>MCP、A2A、goose、Agent Routerの次期stable releaseとsecurity修正。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "OpenSandbox 1.3.1 release",
-      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1"
+  {
+    "date": "2026-12-16",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
     ],
-    [
-      "OpenSandbox: native sandbox lifecycle client",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/31a289da04589a21b391f5e022109efa61c16926"
+    "title": "保存状態の誤ルーティングをfail closedへ",
+    "summary": "agentgatewayがOpenAI保存状態の他provider転送を拒否。Agent RouterとOpenSandboxも複合運用の境界を強化した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>agentgateway mainは、OpenAI Responses APIの<code>previous_response_id</code>、<code>conversation</code>、<code>item_reference</code>など、OpenAI側に保存された状態へ依存するrequestを他providerへ変換・転送する場合に拒否するよう変更した。従来は変換時に読めないfieldとして落とされ、履歴を欠いたまま別modelが回答する余地があった。Agent Routerは複数backendを一つに見せる<code>MergeBackends</code>でQuotaPolicyとfailoverを維持する修正を追加し、OpenSandboxはFull snapshotのartifact metadata永続化とRootfsOnly取得時のsandbox UID fencingを追加した。</p><p><strong>分析：</strong>本日の共通テーマは、抽象化層が「一見成功」に見せてしまう意味欠落をfail closedへ変えることだ。会話状態、quota、snapshot identityはproviderやbackendを跨ぐと暗黙条件になりやすい。利用者に誤った成功を返すより、再構成可能な完全履歴・明示policy・不変identityを要求する方が運用上安全であるためHIGHとした。なお各変更はmain commitであり、正式releaseへの収録は未確認である。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>agentgateway — OpenAI保存状態をprovider境界で拒否：</strong>OpenAIだけが解決できる保存済みresponse／conversation／item referenceをAnthropic、Bedrock、Gemini、Vertex、Completions等へ変換すると、modelは過去文脈なしで回答する。今回の変更はこれらをunsupported conversionとして明示し、callerへfull historyを<code>input</code>に含めるよう求める。これは可用性低下ではなく、silent context lossを防ぐ正確性・安全性の境界である。同時にbuffered Messages／Responsesをnative Geminiへ送る経路、model sourceがprovider policyとbackend referenceを追加するcontroller拡張、client-go REST metricsもmainへ入った。</p><p><strong>Agent Router — MergeBackendsでもquotaとfailoverを保持：</strong>複数backendを統合したroutingでQuotaPolicy enforcementを失わず、quota超過やbackend障害時のfailoverを継続する変更を追加した。文書ページも追加され、backend集約時のpolicy behaviorが参照しやすくなった。前日のserver instructions転送修正と合わせ、統合によってcontrol-plane意味論が消えない方向が明確になった。</p><p><strong>OpenSandbox — snapshotの同一性と復元情報を固定：</strong>Full snapshotの<code>manifest_ref</code>、artifact digest、FSB snapshot ID、pool referenceをrestore configへ保存し、RootfsOnly snapshotではsource sandboxのUIDを照合する。sandbox名が再利用されても別instanceを誤ってsnapshotしないためのfenceである。さらにexecdはOTLP fallback discoveryをstartup pathから外し、telemetry endpoint探索の遅延が実行面の起動を阻害しにくくした。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>本日review予定にproposalはなく、仕様・releaseの新規差分なし。安定仕様は2026-07-28、次期releaseは2027-03-30、soft freezeは2027-01-15予定。直近のCVE Numbering Authority化とdata model／transport表現分離の採択は前回期間の決定で、本日の新規決定ではない。</li><li><strong>AGENTS.md：</strong>Technical Charter追加以降、format仕様・releaseの新規重要差分なし。</li><li><strong>goose：</strong>workspace versionを1.64.0へbumpしたが、release pageのlatestは1.63.0であり公開完了は未確認。mainでは空response／thinking-only recoveryがretry上限後にturnを正しくyieldし、stop hookを誤発火させない修正、OpenAI request parameter処理後もencrypted reasoningを<code>include</code>へ保持する修正、MCP launcher実行ごとのlog分離を確認した。</li><li><strong>agentgateway：</strong>OpenAI保存状態へ依存するResponses requestの他provider変換を拒否。native Gemini経路、model source policy、controller REST metricsも追加。正式版は1.8.1で、今回の差分はmain段階。</li><li><strong>A2A：</strong>partner PR guide追加のみ。protocol releaseは1.0.1のまま。</li><li><strong>Agent Router：</strong><code>MergeBackends</code>でQuotaPolicyとfailoverを維持し、利用文書を追加。安定版は1.3.0で、main差分の収録は未確認。</li><li><strong>OpenSandbox：</strong>Full snapshot metadata永続化、RootfsOnly UID fence、非同期OTLP fallback、stable benchmark pageをmainへ追加。公開版は1.3.1。</li><li><strong>Agent Skills／Open Responses／OpenEnv：</strong>前回報告後の新規release・重要仕様変更なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsでは、前回レポート以降の新規加入、卒業、lifecycle変更、proposal採択を確認できなかった。TCのproject tableは10 projectを維持し、8 working group／workstreamの公開構成にも変更はない。MCP voting pageでは2026-12-16のreview agendaは空である。AAIF公式イベントとして本日「AAIF Daegu: AI Agent Show &amp; Tell」が案内されているが、新しい仕様・認定の発表は確認できない。</p><p><strong>分析：</strong>変更が少ない日は、main commit、release、標準決定、foundation admissionを混同しないことが重要だ。今回のgateway／router／sandbox修正は相互運用の品質を上げるが、AAIF横断のconformance要件になったわけではない。採用側はcommit SHA、収録release、適用したpolicy contractを別々に台帳化すべきである。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>状態局所性の明示：</strong>provider保存状態はportableな会話履歴ではない。routing層がproviderを変更できる構成では、requestをself-containedにするか、state affinityを固定し、移送不能な参照を入口で拒否する必要がある。</p><p><strong>集約とpolicy preservation：</strong><code>MergeBackends</code>のような集約はdiscoverabilityを簡単にする一方、quota、failover、server instructions、ownershipなどの意味を落としやすい。集約後も「どのbackendのどのpolicyが適用されたか」をtraceへ残す設計が重要になる。</p><p><strong>resource identity fencing：</strong>名前ではなくUID、manifest digest、immutable referenceでsnapshot対象と復元artifactを結びつける。delete／recreateやeventual consistencyがあるcontrol planeで、TOCTOUによる別resource操作を防ぐ基本パターンである。</p><p><strong>観測系の起動面分離：</strong>OTLP collector discoveryを非同期化し、telemetry障害をdata plane起動のcritical pathから外す。ただし初期requestのmetric欠落、遅延初期化後のinstrument切替、shutdown時flushは別途検証が必要である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>OpenAIの<code>previous_response_id</code>／<code>conversation</code>／<code>item_reference</code>を含むrequestを非OpenAI routeへ送り、明示errorとなり、履歴欠落回答を返さないこと。</li><li>同じ会話をfull historyへ展開した場合はrouting可能で、tool call ID、reasoning block、usage、順序がprovider変換後も維持されること。</li><li>stateful requestにはprovider affinityを設定し、failover時は「再構成可能」「再構成不能」を分ける。後者は自動転送せずoperator-visibleな失敗とすること。</li><li>MergeBackendsでbackendごとのquotaを使い切り、429、timeout、partial outageを注入して、failover先、retry budget、quota counter、audit logが期待どおりか確認すること。</li><li>backend追加・削除とpolicy更新を同時に行い、集約後のrouteへ古いquota／backend referenceが残らないこと。</li><li>同名sandboxをdelete／recreateし、旧UIDを使うRootfsOnly snapshotが拒否されること。Full snapshotのmanifest、digest、FSB ID、poolがrepository round-trip後も一致すること。</li><li>OTLP DNS／collectorを遅延・失敗させてもexecdが起動し、fallback確立前後のmetric欠落量、cardinality、shutdown flushを測ること。</li><li>goose 1.64.0はrelease artifact公開を待ち、version bump commitだけで本番採用しないこと。empty response、thinking-only、encrypted reasoningの回帰testを追加すること。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>goose 1.64.0の正式release、changelog、署名artifact、今回の修正の収録確認。</li><li>agentgatewayのstored state拒否が1.9系へ入る時期と、error schema／client migration guide。</li><li>native Gemini経路でtool、reasoning、streaming、safety settingが共通IRから欠落しないか。</li><li>Agent Router MergeBackendsのquota accounting、weighted failover、per-backend observability。</li><li>OpenSandbox snapshot metadataとUID fenceの次期release収録、upgrade時のrepository migration。</li><li>MCP 2027-03-30 releaseへ向けた2027-01-15 soft freeze、CNA運用、security advisory公開経路。</li><li>A2A、AGENTS.md、Agent Skills、Open Responses、OpenEnvの静穏状態と次回release。</li><li>AAIF TC termの2026-12-31終了に伴う次期構成、WG成果物、project proposal、新規加入・卒業、認定制度。</li></ul>"
+      }
     ],
-    [
-      "OpenSandbox: preserve ambiguous writes and response errors",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/c5a05348d56d7b9c5f45775bbc21f30621cce5a1"
-    ],
-    [
-      "OpenSandbox: honor native request deadlines",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/1b5aa1efe6f797a723561604588d20e9a2462134"
-    ],
-    [
-      "agentgateway: reject repeated MCP routing and session headers",
-      "https://github.com/agentgateway/agentgateway/commit/c90e2d793b0c29d3d578be13a07265b6cae10bfc"
-    ],
-    [
-      "agentgateway: migrate OTel attribute names",
-      "https://github.com/agentgateway/agentgateway/commit/bd22be7681de624d36a95f805f8487472d56b14b"
-    ],
-    [
-      "Agent Router: forward MCP backend server instructions",
-      "https://github.com/theagentrouter/agent-router/commit/7b2f365fdd6c35260dc95f4d570552be959f03c4"
-    ],
-    [
-      "Agent Router: identify MCP routes by ownership",
-      "https://github.com/theagentrouter/agent-router/commit/32876845feea67e048241e756d42e383b7519b15"
-    ],
-    [
-      "goose: fix odd-count tool response compaction",
-      "https://github.com/aaif-goose/goose/commit/6c4ab23bb97632e3a166c87c98bfd5fdb9c194a8"
-    ],
-    [
-      "MCP: Swift SDK maintainer emeritus update",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/583690ba12fa3fd1c30a316495151226ac37f090"
-    ],
-    [
-      "AGENTS.md Technical Charter",
-      "https://github.com/agentsmd/agents.md/commit/d001185d792eb6402a58e4cbef1c228b309ec25d"
-    ],
-    [
-      "Agent Skills governance and maintainers",
-      "https://github.com/agentskills/agentskills/commit/83021e2be457a9b6679148719c1f6074f0ad975e"
-    ],
-    [
-      "Open Responses charter and maintainer roster",
-      "https://github.com/openresponses/openresponses/commit/dce9ddb91921427c2ba06901c7dfaf0cc7056799"
-    ],
-    [
-      "AAIF Technical Committee project table",
-      "https://github.com/aaif/technical-committee/commit/ac08e71a9073be6cf7f8c77bb0ad913893fe6d87"
-    ],
-    [
-      "A2A releases",
-      "https://github.com/a2aproject/A2A/releases"
-    ],
-    [
-      "agentgateway releases",
-      "https://github.com/agentgateway/agentgateway/releases"
-    ],
-    [
-      "goose releases",
-      "https://github.com/aaif-goose/goose/releases"
-    ],
-    [
-      "AAIF News",
-      "https://aaif.io/news"
+    "sources": [
+      [
+        "agentgateway: refuse Responses requests that point at OpenAI stored state",
+        "https://github.com/agentgateway/agentgateway/commit/20507d7e39911353bd8b8e526b5b82345489d84d"
+      ],
+      [
+        "agentgateway: send buffered Messages and Responses to native Gemini",
+        "https://github.com/agentgateway/agentgateway/commit/f1aa0e8a8325152673959c82394649e21a2a3286"
+      ],
+      [
+        "agentgateway: model sources add provider policies and backend references",
+        "https://github.com/agentgateway/agentgateway/commit/97c95a498badb91870fdd8925f13d4f329738f97"
+      ],
+      [
+        "Agent Router: keep QuotaPolicy and failover with MergeBackends",
+        "https://github.com/theagentrouter/agent-router/commit/86136056af8d8f1421755fb5d66f41bc42fb77f0"
+      ],
+      [
+        "Agent Router: MergeBackends documentation",
+        "https://github.com/theagentrouter/agent-router/commit/eeefabe0e256edbf7f06187bbdd3283b922fdd4a"
+      ],
+      [
+        "OpenSandbox: persist snapshot artifact metadata and fence RootfsOnly UID",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/c0a3326bd1a1701a58253937c7b1690a346c6b80"
+      ],
+      [
+        "OpenSandbox: keep OTLP fallback discovery off startup path",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/b59082c4036418e9d234df90d4b7fd9d12156507"
+      ],
+      [
+        "goose: bump version to 1.64.0",
+        "https://github.com/aaif-goose/goose/commit/829188786f50ea85eaee649454575f85739bf258"
+      ],
+      [
+        "goose: yield on exhausted empty and thinking recovery",
+        "https://github.com/aaif-goose/goose/commit/0edbcaf949fb50e480ad13c2231d2d7c98434a4f"
+      ],
+      [
+        "goose: preserve encrypted reasoning include",
+        "https://github.com/aaif-goose/goose/commit/502761d7e6d7f3ce33e61ef5ae55acb73a9e4690"
+      ],
+      [
+        "goose Releases",
+        "https://github.com/aaif-goose/goose/releases"
+      ],
+      [
+        "MCP Voting public overview",
+        "https://voting.modelcontextprotocol.io/"
+      ],
+      [
+        "A2A Releases",
+        "https://github.com/a2aproject/A2A/releases"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Working Groups",
+        "https://aaif.io/working-groups"
+      ],
+      [
+        "AAIF Events",
+        "https://aaif.io/events"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-14",
-  "level": "MEDIUM",
-  "tags": [
-    "Operations",
-    "Security",
-    "MCP",
-    "A2A"
-  ],
-  "title": "999 sandboxのegress更新を測定可能に",
-  "summary": "OpenSandboxがegress scale試験とrefresh chunkingを追加。大規模policy更新の遅延・失敗・資源消費を可視化した。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>OpenSandbox mainに、単一Fastlet／Egress上で32、128、512、999 sandboxを段階的に起動する<code>egress-scale</code> benchmarkが追加された。各tierで追加1 sandboxのcreate latencyを測り、NetworkPolicyのallow／revoke、CredentialVault rotation、それらを同時に行う<code>2N</code> update waveについて、guest内での反映時間とEgress／FastletのCPU、memory、FD、thread、nftables行数を記録する。同時にconnection refresh処理はsubjectを最大32件ずつchunk化し、conntrack読取とnft更新へtimeoutを設け、chunk間でlockを解放する設計へ変更された。</p><p><strong>分析：</strong>本日の進展は新機能の追加というより、Agent sandboxを数百～千規模へ増やした時の「更新が終わったか」「denyがいつ効いたか」「control planeが詰まっていないか」を証拠化することにある。実装はmain段階で正式releaseではないためMEDIUMとしたが、multi-tenant Agent基盤のcapacity planningとchange safetyには重要である。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>OpenSandbox egress-scale suite：</strong>通常の<code>all</code>からは除外されたopt-in試験として追加された。単一node／Fastletへ対象を限定し、32→128→512→999のlive tierを作る。各tierでmarginal create latencyを測った後、policy allow、policy revoke、credential rotation、両方の同時waveを実行し、guest内echoによるdataplane到達性まで検証する。Batch failure rate、enforcement timeout、CPU throttling、RSS、open FD、goroutine、nftables行数をreportへ残せる。</p><p><strong>Egress refresh chunking：</strong>従来のconnection refreshは大規模subject集合を一度に処理すると、netlink wire budget超過や長いlock保持につながり得た。今回、最大32 subjectとwire byte上限で分割し、conntrack読取をlock外へ移動、各kernel操作を5秒でbounded化した。512 active subjectが複数transactionへ分割され、policy／DNS updateがchunk間へ割り込めるtestも追加された。</p><p><strong>失敗境界の修正：</strong>一時失敗後のpending redeliveryが成功時に消えず、idle leaseを更新し続ける経路を修正。重複IPは最大clamped TTLをkernelとmemory mirrorで一致させた。High-density soakの削除は同時64件、最大5回retryに制限し、1,500～2,000 sandboxの一斉削除がserverのconcurrency limitを越えて503や残留sandboxを生むのを抑える。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>前回以降、仕様本体・release・重要commitなし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>新規commit、仕様・ガバナンス変更なし。</li><li><strong>goose：</strong>前回確認したprovider capability／prompt cache key以降の重要差分なし。正式版は1.63.0。</li><li><strong>agentgateway：</strong>前回のBedrock／Messages共通IR化以降の新規重要commitなし。正式版は1.8.1。</li><li><strong>A2A：</strong>protocol release・重要commitなし。正式版は1.0.1。</li><li><strong>Agent Router：</strong>新規重要commitなし。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong><code>egress-scale</code>、refresh chunking、TTL mirror整合、full snapshot cloneのdisk除外、soak deleteのbounded concurrencyをmainへ追加。最新公開版は1.3.1-rc.4で、今回の差分は未収録。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規release・仕様変更なし。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsには前回以降のcommitがなく、新規加入、卒業、lifecycle変更も確認できなかった。AAIFの公式発表上は10 hosted projectsの状態が続いている。新しいconformance、certification、security advisoryの発表も確認できない。</p><p><strong>分析：</strong><code>egress-scale</code>のtierやfailure gateはOpenSandbox固有のbenchmark contractであり、AAIF標準や認定基準ではない。ただし、policy反映時間、credential rotation、resource saturationを同じreport schemaで残す設計は、将来sandbox runtimeを比較する際の実用的な相互運用指標になり得る。main commit、RC、stable release、標準適合を同じ成熟度として扱わないことが重要だ。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一は<em>marginal capacity</em>の測定である。平均create時間だけでなく、既に999 sandboxが存在する状態で「もう1個」を追加する遅延を見ることで、index、nftables、scheduler、memory pressureの非線形な劣化を検出できる。</p><p>第二はchange propagationをend-to-endで測る流れである。APIが成功した時刻ではなく、guestからallow／denyが観測できた時刻までをenforcement windowとする。CredentialVault rotationとNetworkPolicyを同時に動かす<code>2N</code> waveは、独立に成功する更新同士が競合した時の実挙動を確認する。</p><p>第三はlarge state reconciliationのchunkingである。1回の巨大transactionを小さく分け、byte budget、件数、timeoutを明示し、chunk間で他の更新を通す。第四はbenchmark cleanup自体をproduction workloadとして扱う考え方で、削除stormにもconcurrency limit、timeout、retry budgetが必要になる。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>32／128／512／999 tierでP50・P95・P99 create latency、追加1 sandboxのmarginal latency、Egress／FastletのCPU throttling、RSS、FD、thread、nftables行数を比較する。</li><li>Policy allow／revoke、credential rotation、<code>2N</code> waveについてAPI完了時刻とguestでの実効時刻を分け、最大enforcement windowと失敗率を記録する。</li><li>512以上のactive connectionでrefreshが複数chunkへ分割され、policy／DNS更新がlock待ちで停止しないことを確認する。</li><li>Conntrack read、netlink commitの遅延・timeoutを注入し、loop全体が停止せず、次tickで回復し、失敗metricとslow warningが残ることを確認する。</li><li>同一IPへ異なるDNS TTLを返し、kernel nft elementとmemory mirrorが最大clamped TTLで一致し、期限後にidle leaseが消えることを確認する。</li><li>1,500～2,000 sandboxを削除し、同時64・最大5回retryで503、drain timeout、Expired CR、残留resourceが抑えられるか測る。</li><li>Benchmarkがnode labelや一時Serviceを終了時に復元・削除するか、異常終了後のcleanup手順も検証する。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li><code>egress-scale</code>とrefresh chunkingの1.3.1 stableまたは次期release収録。</li><li>999超、複数Fastlet／node、multi-tenant条件でのbenchmark拡張。</li><li>Refresh chunk件数32、5秒timeout、wire byte上限の実環境チューニング指針。</li><li>Credential rotationとpolicy revokeの競合時に一時的なfail openが発生しないか。</li><li>Pending redelivery、TTL mirror、conntrack streamingの長時間soak結果。</li><li>MCP、A2A、AGENTS.md、goose、agentgateway、Agent Routerの静穏状態と次回release。</li><li>AAIF TC、WG、project proposal、新規加入・卒業、conformance、security advisory。</li><li>Agentic Ops向けbenchmark指標がAAIF横断のevent／certificationへ発展するか。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "OpenSandbox: add egress-scale benchmark suite",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/6e6af7f01fb5f06350ee9c15bd7a3eba511f8c9c"
+  },
+  {
+    "date": "2026-12-15",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
     ],
-    [
-      "OpenSandbox: harden egress-scale failure gates",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/910dcb9540f48f8c43f1e3b41465ca2c8dff0093"
+    "title": "OpenSandbox 1.3.1、隔離運用をstableへ",
+    "summary": "高速snapshot、ES512認証、egress防御、W3C traceをserver・CLI・全5 SDKへ正式収録した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1 stableが公開され、platform image、Helm chart、server、CLI、Python／JavaScript／Kotlin／C#／Goの全5 SDKが同じ1.3.1として配布された。前日までrelease candidateだったzero-stall snapshot、OSEP-0025 ES512/JWKS caller認証、egress scan quarantine、W3C OpenTelemetry trace、cgroup v2 QoS、pool-only createが正式なupgrade対象になった。</p><p><strong>分析：</strong>今回の重要点は個別機能の新規性より、security・observability・runtime APIが一つのBOMへ固定されたことである。main commitを個別にpinしていたPoCは、stable artifactへ移し、互換性・rollback・監査証跡を再評価できる段階に入った。認証境界とbreaking changeを含むためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox 1.3.1：</strong>4 GiBのRootfsOnly pause前flushを19.8秒から1.0msへ短縮したonline pre-flush、OCI upload完了前でもlocal checkpointを利用するPublishing state、layered Diff memory snapshotを収録した。serverはES512署名鍵とRFC 7517 JWKSを提供し、全SDKにverified-HTTPS JWKS clientとresolver caller verifierを搭載する。</p><p><strong>安全運用：</strong>Kubernetesの<code>secureAccess: true</code> sandboxでは<code>execd</code>自身にaccess tokenを強制し、未認証のpod-IP callerを401で拒否する。egress scan detectionはoff／detect／quarantineを管理者が選択できる。ASGIのactive request concurrencyを制限し、超過時は503を返す。validation errorは422から400へ変更され、未実装のisolated-session <code>diff_supported</code>／<code>commit_supported</code>は全SDKから削除されたため、client側の互換性確認が必要である。</p><p><strong>mainの次期差分：</strong>stable後のmainではE2B互換shimにnative lifecycle clientが追加された。readは限定的にretryする一方、mutationは一度だけ送信し、response loss、createの429、metadata patchの404を「適用済みか不明なambiguous outcome」として扱う。caller deadlineを優先し、既定はcreate 45秒、その他15秒へ分離された。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>安定仕様は2026-07-28のまま。Swift SDK maintainer 1名がemeritusへ移動したが、protocol変更ではない。</li><li><strong>AGENTS.md：</strong>LF ProjectsのTechnical Charterをrepositoryへ追加・改名。format仕様そのものの変更は確認できない。</li><li><strong>goose：</strong>tool response数が奇数の際、context compactionが対象を取り切れない不具合を修正。正式版は1.63.0のまま。</li><li><strong>agentgateway：</strong><code>Mcp-Method</code>、<code>Mcp-Name</code>、<code>Mcp-Session-Id</code>、<code>MCP-Protocol-Version</code>の重複headerを拒否。OTel属性は<code>legacy</code>／<code>duplicate</code>／<code>latest</code>で段階移行でき、独自属性を<code>agw.*</code>、標準項目をsemantic conventionsへ寄せた。正式版は1.8.1で、これらはmain差分。</li><li><strong>A2A：</strong>移動済みdocument linkの修正のみ。protocol releaseは1.0.1のまま。</li><li><strong>Agent Router：</strong>複数MCP backendを集約する際にbackend server instructionsをforwardする修正と、MCP main HTTPRouteを名前prefixではなくownershipで識別する修正を確認。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>1.3.1 stableを公開。stable後のmainではE2B shimのnative lifecycle clientとambiguous write分類を追加。</li><li><strong>Agent Skills：</strong>AAIF donationに伴うGOVERNANCE.mdとMAINTAINERS.mdを追加。</li><li><strong>Open Responses：</strong>Technical Charterとmaintainer rosterをrepository rootへ分離し、TSC責務を参照しやすくした。</li><li><strong>OpenEnv：</strong>重要な新規releaseなし。sync client teardownとmulti-server routingなどのmain修正を継続監視する。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committeeのproject tableは10 projectを維持しており、新規加入・卒業は確認できない。現在の表ではAgent Skills、AGENTS.md、goose、MCP、Open ResponsesがImpact Stage、Agent Router、A2A、agentgateway、OpenEnvがGrowth Stage、OpenSandboxがSandbox Stageと記載されている。今回、新しいstage昇格が発表されたとは確認できないため、表の整理と正式なlifecycle決定を混同しない。</p><p>Agent SkillsはLead Maintainer、Core Maintainer、Maintainer、TSC Representativeの役割と選任・退任ルールを文書化し、membershipは雇用主ではなく個人に属すると明記した。Open ResponsesもLF Projects Technical Charterと初期TSCを担うmaintainer rosterをroot文書へ固定した。AGENTS.mdもTechnical Charterをrepositoryへ追加した。</p><p><strong>分析：</strong>AAIFの新規project群は、寄贈発表から「誰が仕様を変更できるか」「意思決定に異議を申し立てる経路は何か」をrepository内で検証できる段階へ進んでいる。採用側は仕様versionだけでなく、maintainer quorum、TSC責務、退任・後継手続もsupply-chain risk台帳へ含めるべきである。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>stable BOM化：</strong>runtime、gateway、SDK、security verifier、trace schemaを同一releaseへ束ねる動きが強い。Agent基盤ではcontrol planeだけを更新してもSDKやsidecarとの契約がずれるため、BOM単位のcanaryが必要になる。</p><p><strong>曖昧な成功の型付け：</strong>E2B shimはmutation timeoutや429を単純な失敗としてretryせず、「serverが既に適用した可能性」を明示する。Agentic Opsではcreate／delete／metadata patchの再送が重複resourceや意図しない削除を生むため、outcomeをsuccess／definite failure／ambiguousへ分け、ambiguous時はread-after-writeで収束させる設計が重要になる。</p><p><strong>観測schemaのmigration：</strong>agentgatewayはOTel属性を一括renameせず、legacy→duplicate→latestの三段階で移す。protocol gatewayのdashboard、alert、redaction ruleを停止せずsemantic conventionsへ寄せる実践例である。</p><p><strong>header cardinalityの検証：</strong>MCP routing・session・version headerをsingle-valuedとすることで、proxyとbackendが異なる値を選ぶ曖昧性を閉じる。これはHTTP request smugglingと同様、複数hopの解釈差を防ぐ基本境界である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>OpenSandbox 1.3.1のupgrade PoCでは次を確認したい。</p><ul><li>1.3.0／RCからstableへ上げ、server、CLI、全SDK、Helm chart、image digestが同一BOMへ揃うこと。</li><li><code>secureAccess</code> sandboxのpod IPへ直接接続し、<code>/ping</code>／<code>/ready</code>以外がtokenなしで401になること。<code>poolRef</code>との禁止組合せも400になること。</li><li>ES512 tokenでissuer、audience、pool、<code>kid</code>、期限、TLS CAを変え、5 SDKの許可・拒否が一致すること。</li><li>pause中にexec trafficを流し、P99停止窓、Publishing中のresume、連続Diff snapshot、OverlayBD recoveryを測ること。</li><li>scan detectionをdetect→quarantineへ段階導入し、誤検知時のpause、監査event、復旧権限を確認すること。</li><li>422を前提とするclient、削除済みcapability field、SSE terminal event必須化についてcontract testを更新すること。</li><li>agentgatewayでは<code>otelAttributeNames: duplicate</code>で旧・新dashboardを並行比較し、redaction ruleが<code>agw.*</code>にも効くことを確認してからlatestへ移すこと。</li><li>重複MCP header、集約backendのserver instructions、compaction後のtool response対応をE2E regressionへ追加すること。</li><li>E2B shimのambiguous mutationでは自動retryせず、request IDとresource lookupによるreconciliationを行うこと。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.1のsecurity advisory、upgrade issue、rollback実績。</li><li>1.3.1で前日確認したegress-scale／refresh chunkingがすべて収録されたかのBOM照合。</li><li>E2B shim native lifecycle clientの外部公開、conformance、idempotency key対応。</li><li>agentgatewayのOTel latest既定化時期とattribute compatibility期限。</li><li>重複MCP header拒否が次期agentgateway releaseへ収録される時期。</li><li>Agent Routerのbackend instructions集約時の優先順位・conflict処理。</li><li>Agent Skills、Open Responses、AGENTS.mdのTSC代表、meeting minutes、release承認手順。</li><li>AAIF TC term更新、project lifecycle stageの正式な昇格・降格決議、新規proposal。</li><li>MCP、A2A、goose、Agent Routerの次期stable releaseとsecurity修正。</li></ul>"
+      }
     ],
-    [
-      "OpenSandbox: egress refresh chunking",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/8ed74a9119d3ad87f40e177f4a7e0d27fc01ca4a"
-    ],
-    [
-      "OpenSandbox: pending cleanup and TTL mirror sync",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/f886715e2fde7b31e89ff5278e04b24a3a154131"
-    ],
-    [
-      "OpenSandbox: bound high-density soak deletes",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/a5c388bb6f89f6be3fc544a4a03ee557d3ba1a27"
-    ],
-    [
-      "OpenSandbox Releases",
-      "https://github.com/opensandbox-group/OpenSandbox/releases"
-    ],
-    [
-      "MCP Releases",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
-    ],
-    [
-      "AGENTS.md",
-      "https://github.com/agentsmd/agents.md"
-    ],
-    [
-      "goose Releases",
-      "https://github.com/aaif-goose/goose/releases"
-    ],
-    [
-      "agentgateway Releases",
-      "https://github.com/agentgateway/agentgateway/releases"
-    ],
-    [
-      "A2A Releases",
-      "https://github.com/a2aproject/A2A/releases"
-    ],
-    [
-      "Agent Router Releases",
-      "https://github.com/theagentrouter/agent-router/releases"
-    ],
-    [
-      "AAIF News",
-      "https://aaif.io/news"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Working Group Proposals",
-      "https://github.com/aaif/working-group-proposals"
-    ],
-    [
-      "AAIF: four new projects and 10-project portfolio",
-      "https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox"
-    ],
-    [
-      "Agent Skills",
-      "https://github.com/agentskills/agentskills"
-    ],
-    [
-      "Open Responses",
-      "https://github.com/openresponses/openresponses"
-    ],
-    [
-      "OpenEnv",
-      "https://github.com/openenv/OpenEnv"
+    "sources": [
+      [
+        "OpenSandbox 1.3.1 release",
+        "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1"
+      ],
+      [
+        "OpenSandbox: native sandbox lifecycle client",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/31a289da04589a21b391f5e022109efa61c16926"
+      ],
+      [
+        "OpenSandbox: preserve ambiguous writes and response errors",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/c5a05348d56d7b9c5f45775bbc21f30621cce5a1"
+      ],
+      [
+        "OpenSandbox: honor native request deadlines",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/1b5aa1efe6f797a723561604588d20e9a2462134"
+      ],
+      [
+        "agentgateway: reject repeated MCP routing and session headers",
+        "https://github.com/agentgateway/agentgateway/commit/c90e2d793b0c29d3d578be13a07265b6cae10bfc"
+      ],
+      [
+        "agentgateway: migrate OTel attribute names",
+        "https://github.com/agentgateway/agentgateway/commit/bd22be7681de624d36a95f805f8487472d56b14b"
+      ],
+      [
+        "Agent Router: forward MCP backend server instructions",
+        "https://github.com/theagentrouter/agent-router/commit/7b2f365fdd6c35260dc95f4d570552be959f03c4"
+      ],
+      [
+        "Agent Router: identify MCP routes by ownership",
+        "https://github.com/theagentrouter/agent-router/commit/32876845feea67e048241e756d42e383b7519b15"
+      ],
+      [
+        "goose: fix odd-count tool response compaction",
+        "https://github.com/aaif-goose/goose/commit/6c4ab23bb97632e3a166c87c98bfd5fdb9c194a8"
+      ],
+      [
+        "MCP: Swift SDK maintainer emeritus update",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/583690ba12fa3fd1c30a316495151226ac37f090"
+      ],
+      [
+        "AGENTS.md Technical Charter",
+        "https://github.com/agentsmd/agents.md/commit/d001185d792eb6402a58e4cbef1c228b309ec25d"
+      ],
+      [
+        "Agent Skills governance and maintainers",
+        "https://github.com/agentskills/agentskills/commit/83021e2be457a9b6679148719c1f6074f0ad975e"
+      ],
+      [
+        "Open Responses charter and maintainer roster",
+        "https://github.com/openresponses/openresponses/commit/dce9ddb91921427c2ba06901c7dfaf0cc7056799"
+      ],
+      [
+        "AAIF Technical Committee project table",
+        "https://github.com/aaif/technical-committee/commit/ac08e71a9073be6cf7f8c77bb0ad913893fe6d87"
+      ],
+      [
+        "A2A releases",
+        "https://github.com/a2aproject/A2A/releases"
+      ],
+      [
+        "agentgateway releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "goose releases",
+        "https://github.com/aaif-goose/goose/releases"
+      ],
+      [
+        "AAIF News",
+        "https://aaif.io/news"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-13",
-  "level": "HIGH",
-  "tags": [
-    "Security",
-    "Operations",
-    "MCP",
-    "A2A"
-  ],
-  "title": "Resolver caller認証を4 SDKへ統一",
-  "summary": "OpenSandboxがES512/JWKS検証をGo・JS・Kotlin・C#へ展開。agentgatewayはBedrock変換を共通IRへ寄せた。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>OpenSandbox mainで、OSEP-0025のresolver caller-auth verifierとJWKS clientがGo、JavaScript、Kotlin、C#の4 SDKへ同時に実装された。ES512署名、issuer・audience・pool、<code>kid</code>、鍵用途を検証し、JWKS取得はHTTPSとCA検証を必須にする。共有cross-language test vectorも拡張され、各言語の拒否条件を揃えた。agentgatewayではbuffered Bedrock trafficとResponses↔Messages変換が共通LLM IRを通るようになった。goose mainはChatGPT Codex providerへ新モデル属性、context limit、<code>prompt_cache_key</code>を追加した。</p><p><strong>分析：</strong>本日の主題は「認証とprovider変換を、言語やAPIごとの個別実装から共有contractへ移す」ことだ。sandbox resolverの呼び出し元を全SDKで同じ条件により検証できれば、ある言語だけfail openになる差を減らせる。一方、共通IRは変換の一貫性を上げるが、欠落が全providerへ波及するためgolden testとnegative testが運用上の防波堤になる。資格情報解決経路へ直接関わるためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>OpenSandbox — OSEP-0025を4 SDKへ展開：</strong>各SDKにES512 JWT verifierとJWKS clientを追加した。実装は期待issuer／audience、許可pool、許可algorithm、<code>kid</code>とJWKの対応を検査する。JWKS clientにはresponse size上限、fetch timeout、同時取得上限、bounded cache、negative cache、singleflight相当の重複抑制が入り、鍵配布endpointの障害や未知<code>kid</code>によるfetch stormを抑える。後続修正ではC#のcertificate chain／EKU、JavaScriptのstreaming size limitとIPv6正規化、Kotlinのsingleflightと<code>kid</code>長制限を強化した。</p><p><strong>agentgateway — Bedrock／Messages変換を共通IRへ：</strong>buffered Bedrock trafficとOpenAI Responses形式からAnthropic Messages providerへのrequest／reply変換をLLM IRへ統合した。個別translatorの分岐を減らし、tool call、reasoning、usage、stop reasonを同じ中間表現で扱う方向が進んだ。Responses-to-Anthropic input listのgolden testも追加されている。</p><p><strong>goose — provider capabilityを明示：</strong>ChatGPT Codex providerのモデルごとにreasoning levelとcontext limitを定義し、session ID由来のhashを<code>prompt_cache_key</code>とheaderへ設定する変更がmainへ入った。正式版は引き続き1.63.0で、この差分のrelease収録は未確認である。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>前回のKiro extension matrix追加以降、仕様本体・正式releaseの新規差分なし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>前回以降のcommit、仕様・ガバナンス変更なし。</li><li><strong>goose：</strong>ChatGPT Codex providerで新モデル属性、context limit、<code>max</code> reasoning、session由来のprompt cache keyを追加。正式版は1.63.0のまま。</li><li><strong>agentgateway：</strong>buffered BedrockとResponses↔Messages変換を共通LLM IRへ統合し、golden testを追加。正式版は1.8.1で、main差分の収録は未確認。</li><li><strong>A2A：</strong>前回のLocus integration文書追加以降、protocol release・重要commitなし。正式版は1.0.1。</li><li><strong>Agent Router：</strong>前回確認したClaude thinking保持とGemini XHIGH対応以降、重要な新規commitなし。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>OSEP-0025 verifier／JWKS clientをGo・JS・Kotlin・C#へ実装し、共通test vectorと各言語のhardeningを追加。release page上の正式版は1.3.0で、今回のmain差分は未収録。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更なし。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsには前回以降の新規commitがなく、新規加入・卒業・lifecycle変更も確認できなかった。AAIF公式が列挙する中核対象はMCP、goose、AGENTS.md、A2A、agentgatewayなどで、今回の変化は新規project追加ではなく既存実装の安全性・相互運用性の前進である。AGNTCon + MCPCon North America 2027は2027年4月28–29日にサンフランシスコで開催予定だが、本日新たな登壇・認定発表は確認できなかった。</p><p><strong>分析：</strong>OpenSandboxのcross-language vectorは正式なAAIF conformance制度ではない。しかし、同じJWT／JWKを複数SDKへ与え、許可・拒否結果を一致させる仕組みは、将来の適合性試験に近い実務的な基盤になる。ガバナンス上はproposal、main commit、release、conformance認定を別々に記録すべきだ。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一は<em>cross-language security contract</em>である。暗号algorithm、issuer、audience、鍵用途、certificate chain、未知<code>kid</code>の扱いを言語別の慣習へ委ねず、同一vectorで固定する。</p><p>第二はJWKS取得経路そのものの防御である。署名検証が正しくても、無制限response、同時fetch、negative miss、CA設定が弱ければDoSや鍵差し替えの入口になる。size、timeout、concurrency、cache、TLSを一つのthreat modelとして扱う必要がある。</p><p>第三はLLM protocol変換のhub-and-spoke化である。provider間をpairwise translatorで結ぶ代わりに共通IRへ集約すると実装量は減るが、reasoning block、tool結果、usage、stop reasonのlossを共通golden corpusで検出する必要がある。第四はsession単位のprompt cache identityで、単純な会話ID送信ではなくinstanceとsessionをhashした安定keyへ寄せる動きが見える。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>同一のES512 token／JWKSをGo、JavaScript、Kotlin、C#へ与え、正常系とissuer、audience、pool、algorithm、<code>kid</code>、期限、署名改ざんの拒否結果が一致すること。</li><li>JWKS endpointへ巨大body、遅延、5xx、未知<code>kid</code>のburst、同一<code>kid</code>同時requestを与え、response limit、timeout、negative cache、singleflight、同時取得上限が働くこと。</li><li>CA chain、EKU、hostname、redirect、IPv4／IPv6表記を変え、custom CA利用時もTLS検証が無効化されないこと。</li><li>鍵rotationで旧鍵cacheと新鍵取得が競合しても、正当なrequestを長時間拒否せず、未知鍵をfail openしないこと。</li><li>agentgatewayでResponses→Anthropic→Responses、Bedrock native→IR→clientのround-tripを行い、tool call ID、reasoning、usage、stop reason、multi-content順序を比較すること。</li><li>gooseでsession再開・process再起動・複数instanceを試し、prompt cache keyが同一session内で安定し、別session／instance間で衝突しないこと。</li><li>main-only機能はcommit pin、SBOM、rollback、release昇格条件を運用台帳へ記録すること。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>OpenSandbox OSEP-0025 verifierのPython SDK追加と、5 SDKすべてでの共通vector完了。</li><li>ES512/JWKS実装のrelease収録、security review、鍵rotation・revocation仕様。</li><li>JWKS negative cacheがrotation直後の正当な新鍵を過度に拒否しないか。</li><li>agentgateway共通IRのstreaming経路、Claude thinking／signature、Bedrock tool useのgolden coverage。</li><li>gooseの新モデル・prompt cache key変更の次期release収録とcache hit率。</li><li>MCP、A2A、AGENTS.md、Agent Routerの静穏状態と次回release。</li><li>AAIF TC、WG、project proposal、新規加入・卒業、security advisory、conformance／certification。</li><li>AGNTCon + MCPCon 2027のsession、workshop、適合性・security testing関連発表。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "OpenSandbox: Go OSEP-0025 ES512 verifier and JWKS client",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/e211e95d921b99819868ef390a067f1f960d6335"
+  },
+  {
+    "date": "2026-12-14",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "Security",
+      "MCP",
+      "A2A"
     ],
-    [
-      "OpenSandbox: JavaScript OSEP-0025 verifier and JWKS client",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/8a2ed561e9adc8d0979cb064e20f19f60f903e4a"
+    "title": "999 sandboxのegress更新を測定可能に",
+    "summary": "OpenSandboxがegress scale試験とrefresh chunkingを追加。大規模policy更新の遅延・失敗・資源消費を可視化した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandbox mainに、単一Fastlet／Egress上で32、128、512、999 sandboxを段階的に起動する<code>egress-scale</code> benchmarkが追加された。各tierで追加1 sandboxのcreate latencyを測り、NetworkPolicyのallow／revoke、CredentialVault rotation、それらを同時に行う<code>2N</code> update waveについて、guest内での反映時間とEgress／FastletのCPU、memory、FD、thread、nftables行数を記録する。同時にconnection refresh処理はsubjectを最大32件ずつchunk化し、conntrack読取とnft更新へtimeoutを設け、chunk間でlockを解放する設計へ変更された。</p><p><strong>分析：</strong>本日の進展は新機能の追加というより、Agent sandboxを数百～千規模へ増やした時の「更新が終わったか」「denyがいつ効いたか」「control planeが詰まっていないか」を証拠化することにある。実装はmain段階で正式releaseではないためMEDIUMとしたが、multi-tenant Agent基盤のcapacity planningとchange safetyには重要である。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox egress-scale suite：</strong>通常の<code>all</code>からは除外されたopt-in試験として追加された。単一node／Fastletへ対象を限定し、32→128→512→999のlive tierを作る。各tierでmarginal create latencyを測った後、policy allow、policy revoke、credential rotation、両方の同時waveを実行し、guest内echoによるdataplane到達性まで検証する。Batch failure rate、enforcement timeout、CPU throttling、RSS、open FD、goroutine、nftables行数をreportへ残せる。</p><p><strong>Egress refresh chunking：</strong>従来のconnection refreshは大規模subject集合を一度に処理すると、netlink wire budget超過や長いlock保持につながり得た。今回、最大32 subjectとwire byte上限で分割し、conntrack読取をlock外へ移動、各kernel操作を5秒でbounded化した。512 active subjectが複数transactionへ分割され、policy／DNS updateがchunk間へ割り込めるtestも追加された。</p><p><strong>失敗境界の修正：</strong>一時失敗後のpending redeliveryが成功時に消えず、idle leaseを更新し続ける経路を修正。重複IPは最大clamped TTLをkernelとmemory mirrorで一致させた。High-density soakの削除は同時64件、最大5回retryに制限し、1,500～2,000 sandboxの一斉削除がserverのconcurrency limitを越えて503や残留sandboxを生むのを抑える。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>前回以降、仕様本体・release・重要commitなし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>新規commit、仕様・ガバナンス変更なし。</li><li><strong>goose：</strong>前回確認したprovider capability／prompt cache key以降の重要差分なし。正式版は1.63.0。</li><li><strong>agentgateway：</strong>前回のBedrock／Messages共通IR化以降の新規重要commitなし。正式版は1.8.1。</li><li><strong>A2A：</strong>protocol release・重要commitなし。正式版は1.0.1。</li><li><strong>Agent Router：</strong>新規重要commitなし。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong><code>egress-scale</code>、refresh chunking、TTL mirror整合、full snapshot cloneのdisk除外、soak deleteのbounded concurrencyをmainへ追加。最新公開版は1.3.1-rc.4で、今回の差分は未収録。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規release・仕様変更なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsには前回以降のcommitがなく、新規加入、卒業、lifecycle変更も確認できなかった。AAIFの公式発表上は10 hosted projectsの状態が続いている。新しいconformance、certification、security advisoryの発表も確認できない。</p><p><strong>分析：</strong><code>egress-scale</code>のtierやfailure gateはOpenSandbox固有のbenchmark contractであり、AAIF標準や認定基準ではない。ただし、policy反映時間、credential rotation、resource saturationを同じreport schemaで残す設計は、将来sandbox runtimeを比較する際の実用的な相互運用指標になり得る。main commit、RC、stable release、標準適合を同じ成熟度として扱わないことが重要だ。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一は<em>marginal capacity</em>の測定である。平均create時間だけでなく、既に999 sandboxが存在する状態で「もう1個」を追加する遅延を見ることで、index、nftables、scheduler、memory pressureの非線形な劣化を検出できる。</p><p>第二はchange propagationをend-to-endで測る流れである。APIが成功した時刻ではなく、guestからallow／denyが観測できた時刻までをenforcement windowとする。CredentialVault rotationとNetworkPolicyを同時に動かす<code>2N</code> waveは、独立に成功する更新同士が競合した時の実挙動を確認する。</p><p>第三はlarge state reconciliationのchunkingである。1回の巨大transactionを小さく分け、byte budget、件数、timeoutを明示し、chunk間で他の更新を通す。第四はbenchmark cleanup自体をproduction workloadとして扱う考え方で、削除stormにもconcurrency limit、timeout、retry budgetが必要になる。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>32／128／512／999 tierでP50・P95・P99 create latency、追加1 sandboxのmarginal latency、Egress／FastletのCPU throttling、RSS、FD、thread、nftables行数を比較する。</li><li>Policy allow／revoke、credential rotation、<code>2N</code> waveについてAPI完了時刻とguestでの実効時刻を分け、最大enforcement windowと失敗率を記録する。</li><li>512以上のactive connectionでrefreshが複数chunkへ分割され、policy／DNS更新がlock待ちで停止しないことを確認する。</li><li>Conntrack read、netlink commitの遅延・timeoutを注入し、loop全体が停止せず、次tickで回復し、失敗metricとslow warningが残ることを確認する。</li><li>同一IPへ異なるDNS TTLを返し、kernel nft elementとmemory mirrorが最大clamped TTLで一致し、期限後にidle leaseが消えることを確認する。</li><li>1,500～2,000 sandboxを削除し、同時64・最大5回retryで503、drain timeout、Expired CR、残留resourceが抑えられるか測る。</li><li>Benchmarkがnode labelや一時Serviceを終了時に復元・削除するか、異常終了後のcleanup手順も検証する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li><code>egress-scale</code>とrefresh chunkingの1.3.1 stableまたは次期release収録。</li><li>999超、複数Fastlet／node、multi-tenant条件でのbenchmark拡張。</li><li>Refresh chunk件数32、5秒timeout、wire byte上限の実環境チューニング指針。</li><li>Credential rotationとpolicy revokeの競合時に一時的なfail openが発生しないか。</li><li>Pending redelivery、TTL mirror、conntrack streamingの長時間soak結果。</li><li>MCP、A2A、AGENTS.md、goose、agentgateway、Agent Routerの静穏状態と次回release。</li><li>AAIF TC、WG、project proposal、新規加入・卒業、conformance、security advisory。</li><li>Agentic Ops向けbenchmark指標がAAIF横断のevent／certificationへ発展するか。</li></ul>"
+      }
     ],
-    [
-      "OpenSandbox: Kotlin OSEP-0025 verifier and JWKS client",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/8f4d5b3c851fd19e486d72b6f8a1ec578530410d"
-    ],
-    [
-      "OpenSandbox: C# OSEP-0025 verifier and guide",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/4c2d786a15d83899bd6db0477c62993d2bcac897"
-    ],
-    [
-      "OpenSandbox: shared OSEP-0025 cross-language vectors",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/21587237ea173fd25d9c6e43d47acd1cff7e9037"
-    ],
-    [
-      "OpenSandbox: SDK verifier hardening",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/fc807ddf7841789df3ff1d18db65ac3802b686fc"
-    ],
-    [
-      "OpenSandbox: EKU, IPv6 and kid bound follow-up",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/e03dd92b58039c82322221811105461dfc46d280"
-    ],
-    [
-      "agentgateway: buffered Bedrock traffic through IR",
-      "https://github.com/agentgateway/agentgateway/commit/c5978a35fce9d7f2867549e123bf459b9cd8b4cf"
-    ],
-    [
-      "agentgateway: Responses and Messages providers through IR",
-      "https://github.com/agentgateway/agentgateway/commit/1ae55cff3baf596b5296d27b658a054217bef8de"
-    ],
-    [
-      "agentgateway: Responses-to-Anthropic golden test",
-      "https://github.com/agentgateway/agentgateway/commit/4689b2f994e5e3ae3ff8e9ed5e64a6eec0a18ba5"
-    ],
-    [
-      "goose: ChatGPT Codex model and cache support",
-      "https://github.com/aaif-goose/goose/commit/b87aff279222ebf269f228651120043023c749bf"
-    ],
-    [
-      "goose v1.63.0",
-      "https://github.com/aaif-goose/goose/releases/tag/v1.63.0"
-    ],
-    [
-      "MCP Releases",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
-    ],
-    [
-      "AGENTS.md",
-      "https://github.com/agentsmd/agents.md"
-    ],
-    [
-      "agentgateway Releases",
-      "https://github.com/agentgateway/agentgateway/releases"
-    ],
-    [
-      "A2A Releases",
-      "https://github.com/a2aproject/A2A/releases"
-    ],
-    [
-      "Agent Router Releases",
-      "https://github.com/theagentrouter/agent-router/releases"
-    ],
-    [
-      "OpenSandbox Releases",
-      "https://github.com/opensandbox-group/OpenSandbox/releases"
-    ],
-    [
-      "AAIF About",
-      "https://aaif.io/about"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Working Group Proposals",
-      "https://github.com/aaif/working-group-proposals"
-    ],
-    [
-      "AGNTCon + MCPCon North America 2027 keynote announcement",
-      "https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-first-keynote-speakers-for-agntcon-mcpcon-north-america-2027"
-    ],
-    [
-      "Agent Skills",
-      "https://github.com/agentskills/agentskills"
-    ],
-    [
-      "Open Responses",
-      "https://github.com/openresponses/openresponses"
-    ],
-    [
-      "OpenEnv",
-      "https://github.com/openenv/OpenEnv"
+    "sources": [
+      [
+        "OpenSandbox: add egress-scale benchmark suite",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/6e6af7f01fb5f06350ee9c15bd7a3eba511f8c9c"
+      ],
+      [
+        "OpenSandbox: harden egress-scale failure gates",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/910dcb9540f48f8c43f1e3b41465ca2c8dff0093"
+      ],
+      [
+        "OpenSandbox: egress refresh chunking",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/8ed74a9119d3ad87f40e177f4a7e0d27fc01ca4a"
+      ],
+      [
+        "OpenSandbox: pending cleanup and TTL mirror sync",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/f886715e2fde7b31e89ff5278e04b24a3a154131"
+      ],
+      [
+        "OpenSandbox: bound high-density soak deletes",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/a5c388bb6f89f6be3fc544a4a03ee557d3ba1a27"
+      ],
+      [
+        "OpenSandbox Releases",
+        "https://github.com/opensandbox-group/OpenSandbox/releases"
+      ],
+      [
+        "MCP Releases",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      ],
+      [
+        "AGENTS.md",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "goose Releases",
+        "https://github.com/aaif-goose/goose/releases"
+      ],
+      [
+        "agentgateway Releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "A2A Releases",
+        "https://github.com/a2aproject/A2A/releases"
+      ],
+      [
+        "Agent Router Releases",
+        "https://github.com/theagentrouter/agent-router/releases"
+      ],
+      [
+        "AAIF News",
+        "https://aaif.io/news"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Working Group Proposals",
+        "https://github.com/aaif/working-group-proposals"
+      ],
+      [
+        "AAIF: four new projects and 10-project portfolio",
+        "https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox"
+      ],
+      [
+        "Agent Skills",
+        "https://github.com/agentskills/agentskills"
+      ],
+      [
+        "Open Responses",
+        "https://github.com/openresponses/openresponses"
+      ],
+      [
+        "OpenEnv",
+        "https://github.com/openenv/OpenEnv"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-12",
-  "level": "HIGH",
-  "tags": [
-    "Security",
-    "Operations",
-    "MCP",
-    "A2A"
-  ],
-  "title": "Redirect秘密漏えいを防ぎ、Gateway配備境界を封鎖",
-  "summary": "OpenSandboxはredirect時の資格情報漏えいを防止。agentgatewayはchart注入を封じ、machine identityを強化した。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>goose 1.63.0が正式公開され、subdirectory hintをtool resultへ載せてprompt cacheを保つ変更、reasoning item IDの保持、post-quantum key exchangeを優先するrustls更新がreleaseへ入った。OpenSandbox mainではKotlin SDKがcross-origin redirect時にAPI key、Secure Access token、execd tokenを除去し、CLIもconfig設定成功メッセージからAPI keyをmaskする。agentgatewayはuser-controlledなHelm値をescapeし、render後のKubernetes objectをkind・namespace・nameで制限した。さらにOAuth 2.0 Client Credentialsをbackend authへ追加した。</p><p><strong>分析：</strong>本日の共通テーマは、Agent基盤の「便利な自動伝播」を信頼境界で止めることだ。HTTP header、Helm values、reasoning state、MCP handshakeは自動的に次のhopへ渡るほど運用しやすい一方、誤ったorigin・resource・providerへ渡ると秘密漏えい、権限拡大、状態破損になる。資格情報とdeployment境界へ直接影響するためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>goose 1.63.0：</strong>12月10日に正式公開。局所的な<code>AGENTS.md</code>／<code>.goosehints</code>を常駐promptへ積まずtool resultで配送し、prefix cacheを安定させる。reasoning item IDを保持して再生できるようにし、workspace全体でpost-quantum key exchangeを優先する。mainではさらに、現行protocolでdisconnectしたlegacy stdio MCP serverを別processとして再起動し、旧protocol versionで一度だけhandshakeを再試行する修正が入った。</p><p><strong>OpenSandbox：</strong>Kotlin SDKはredirect先のscheme・host・effective portが元requestと異なる場合、<code>OPEN-SANDBOX-*</code>、<code>OPENSANDBOX-*</code>、<code>X-EXECD-ACCESS-TOKEN</code>をcase-insensitiveに除去する。metrics clientにも同じfilterを適用するため、telemetry経路だけが例外にならない。CLIの<code>config set connection.api_key</code>も保存値は維持しつつ表示をmaskする。</p><p><strong>agentgateway：</strong>Gatewayから生成するchartでannotation、label、env、resource mapをJSONとして安全にrenderし、scalarをquoteする。render後は許可されたkind、ownerと同じnamespace、Gateway由来のnameだけを適用対象にする。悪意ある改行やYAML構造が別resourceを生成する経路を狭めた。OAuth Client Credentialsはtoken endpoint、scope、audience、resource、client認証、追加parameterをpolicyで定義でき、無効な設定はrequestを拒否するmain段階の機能である。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>前回確認したKiro client matrix追加以降、仕様・releaseの新規変更なし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の変更なし。</li><li><strong>goose：</strong>1.63.0を正式公開。prompt cacheを保つsubdirectory hint配送、reasoning ID保持、PQ優先TLSを収録。mainではlegacy stdio MCP handshake再試行、hidden directoryをskill discoveryから除外する修正が続く。</li><li><strong>agentgateway：</strong>OAuth Client Credentials、proxy chart rendering hardening、nested policy callのstack使用量削減、rawPredict routeのpath model優先をmainへ統合。正式版は引き続き1.8.1で、これらの収録は未確認。</li><li><strong>A2A：</strong>Locusをintegration一覧へ追加し、移動済みlinkを修正。protocol releaseはなく、正式版は1.0.1。</li><li><strong>Agent Router：</strong>GCP／AWS Anthropic変換でthinking、signature-only block、redacted thinkingをnon-streaming responseとrequest再生の双方で保持。Gemini 4 Neon／Hydrogen向けに<code>reasoning_effort: xhigh</code>を<code>XHIGH</code>へ変換。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>protected headerのcross-origin除去、CLI secret mask、execd proxyのfull-duplex化、複数回QEMU resume時のemptyDir size更新、stream metricsをsampleごとのYAML documentへ分離。最新releaseは1.3.1-rc.4で、main差分の収録は未確認。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規release・仕様変更なし。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIFの公式project数は10件のまま。Technical Committee、project proposals、working group proposalsに前回以降の新規加入、卒業、lifecycle変更は確認できなかった。MCP安定仕様は2026-07-28、次回仕様release目標は2027年3月30日。A2Aの正式版は1.0.1で、integration一覧への追加は標準適合認定ではない。</p><p><strong>分析：</strong>goose 1.63.0のようなrelease収録、Agent Router／agentgateway／OpenSandboxのmain commit、MCP／A2Aのprotocol releaseを同じ成熟度として扱わないことが重要だ。運用台帳にはprotocol revision、実装release、main-only fix、interop test結果を別項目で記録したい。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一はcredential propagationのnegative policy化である。どのheaderを付けるかだけでなく、originが変わった時に何を必ず落とすかをSDK共通のcontractにする。metricsやbackground clientを例外にしない点が重要だ。</p><p>第二はdeclarative configurationをuntrusted inputとして扱う流れである。Helm／YAMLは設定でも、改行や型解釈によりresource生成能力を持つ。escape後にkind・namespace・nameを検証する二段構えはAgent Gatewayのcontrol planeに適する。</p><p>第三はmachine identityの標準化で、static API keyだけでなくClient Credentialsによる短寿命token取得へ移る。第四はreasoning stateのportabilityである。thinking textだけでなくsignature、redacted block、reasoning IDを保持しなければ、provider変換やsession resume後のtool継続が壊れる。第五はlegacy interoperabilityを無限retryにせず、processを再生成して一度だけdowngradeするbounded recoveryである。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>OpenSandbox SDKへ同一origin、host変更、port変更、redirect chainを与え、API key、Secure Access、execd tokenが最初のcross-origin hop以降へ出ないこと。custom headerとtrace headerの扱いも記録する。</li><li>CLIのAPI key設定をtable／JSON／YAML出力で実行し、terminal、CI log、shell history、audit logに平文が残らないこと。</li><li>agentgatewayのGateway label、annotation、env、image、secret名へ改行・quote・YAML objectを含む値を投入し、許可外kind、別namespace、別nameがapplyされないこと。</li><li>OAuth Client Credentialsでtoken endpoint障害、期限切れ、scope不足、audience不一致、secret rotationを再現し、fail closedとcache更新を確認する。</li><li>Agent RouterでClaudeのthinking／redacted thinkingをOpenAI形式へ変換して再送し、signature、block順、tool callがround-tripすること。</li><li>gooseの新旧stdio MCP serverを混在させ、legacy retryが一回に限定され、失敗processとstderrが観測できること。</li><li>OpenSandbox execd proxyでrequest body送信中にresponseをstreamし、切断、backpressure、keep-alive再利用を確認する。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>agentgatewayのOAuth Client Credentialsとchart hardeningを収録するrelease、およびupgrade時のproxy一回rollout。</li><li>Helm hardening後も<code>rawConfig</code>、CEL、Secret参照に残る注入・権限境界。</li><li>OpenSandboxのredirect protectionがGo、Python、JavaScript、C# SDKへ横展開されるか。</li><li>OpenSandbox 1.3.1 stableとmain-only security／streaming修正の収録範囲。</li><li>goose 1.63.0のPQ TLS互換性、prompt cache効果、legacy MCP retryの次期release収録。</li><li>Agent Routerのthinking round-tripとGemini XHIGH対応のrelease化。</li><li>MCP次期release、A2A spec／SDK、AAIF conformance・security scan。</li><li>AAIF TC、WG、proposal、新規加入・卒業、security advisory、event／certification。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "goose v1.63.0",
-      "https://github.com/aaif-goose/goose/releases/tag/v1.63.0"
+  },
+  {
+    "date": "2026-12-13",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
     ],
-    [
-      "goose: retry legacy stdio MCP handshake after disconnect",
-      "https://github.com/aaif-goose/goose/commit/456f6797f75b7324491518ebaa097bea63d9fa78"
+    "title": "Resolver caller認証を4 SDKへ統一",
+    "summary": "OpenSandboxがES512/JWKS検証をGo・JS・Kotlin・C#へ展開。agentgatewayはBedrock変換を共通IRへ寄せた。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandbox mainで、OSEP-0025のresolver caller-auth verifierとJWKS clientがGo、JavaScript、Kotlin、C#の4 SDKへ同時に実装された。ES512署名、issuer・audience・pool、<code>kid</code>、鍵用途を検証し、JWKS取得はHTTPSとCA検証を必須にする。共有cross-language test vectorも拡張され、各言語の拒否条件を揃えた。agentgatewayではbuffered Bedrock trafficとResponses↔Messages変換が共通LLM IRを通るようになった。goose mainはChatGPT Codex providerへ新モデル属性、context limit、<code>prompt_cache_key</code>を追加した。</p><p><strong>分析：</strong>本日の主題は「認証とprovider変換を、言語やAPIごとの個別実装から共有contractへ移す」ことだ。sandbox resolverの呼び出し元を全SDKで同じ条件により検証できれば、ある言語だけfail openになる差を減らせる。一方、共通IRは変換の一貫性を上げるが、欠落が全providerへ波及するためgolden testとnegative testが運用上の防波堤になる。資格情報解決経路へ直接関わるためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox — OSEP-0025を4 SDKへ展開：</strong>各SDKにES512 JWT verifierとJWKS clientを追加した。実装は期待issuer／audience、許可pool、許可algorithm、<code>kid</code>とJWKの対応を検査する。JWKS clientにはresponse size上限、fetch timeout、同時取得上限、bounded cache、negative cache、singleflight相当の重複抑制が入り、鍵配布endpointの障害や未知<code>kid</code>によるfetch stormを抑える。後続修正ではC#のcertificate chain／EKU、JavaScriptのstreaming size limitとIPv6正規化、Kotlinのsingleflightと<code>kid</code>長制限を強化した。</p><p><strong>agentgateway — Bedrock／Messages変換を共通IRへ：</strong>buffered Bedrock trafficとOpenAI Responses形式からAnthropic Messages providerへのrequest／reply変換をLLM IRへ統合した。個別translatorの分岐を減らし、tool call、reasoning、usage、stop reasonを同じ中間表現で扱う方向が進んだ。Responses-to-Anthropic input listのgolden testも追加されている。</p><p><strong>goose — provider capabilityを明示：</strong>ChatGPT Codex providerのモデルごとにreasoning levelとcontext limitを定義し、session ID由来のhashを<code>prompt_cache_key</code>とheaderへ設定する変更がmainへ入った。正式版は引き続き1.63.0で、この差分のrelease収録は未確認である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>前回のKiro extension matrix追加以降、仕様本体・正式releaseの新規差分なし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>前回以降のcommit、仕様・ガバナンス変更なし。</li><li><strong>goose：</strong>ChatGPT Codex providerで新モデル属性、context limit、<code>max</code> reasoning、session由来のprompt cache keyを追加。正式版は1.63.0のまま。</li><li><strong>agentgateway：</strong>buffered BedrockとResponses↔Messages変換を共通LLM IRへ統合し、golden testを追加。正式版は1.8.1で、main差分の収録は未確認。</li><li><strong>A2A：</strong>前回のLocus integration文書追加以降、protocol release・重要commitなし。正式版は1.0.1。</li><li><strong>Agent Router：</strong>前回確認したClaude thinking保持とGemini XHIGH対応以降、重要な新規commitなし。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>OSEP-0025 verifier／JWKS clientをGo・JS・Kotlin・C#へ実装し、共通test vectorと各言語のhardeningを追加。release page上の正式版は1.3.0で、今回のmain差分は未収録。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsには前回以降の新規commitがなく、新規加入・卒業・lifecycle変更も確認できなかった。AAIF公式が列挙する中核対象はMCP、goose、AGENTS.md、A2A、agentgatewayなどで、今回の変化は新規project追加ではなく既存実装の安全性・相互運用性の前進である。AGNTCon + MCPCon North America 2027は2027年4月28–29日にサンフランシスコで開催予定だが、本日新たな登壇・認定発表は確認できなかった。</p><p><strong>分析：</strong>OpenSandboxのcross-language vectorは正式なAAIF conformance制度ではない。しかし、同じJWT／JWKを複数SDKへ与え、許可・拒否結果を一致させる仕組みは、将来の適合性試験に近い実務的な基盤になる。ガバナンス上はproposal、main commit、release、conformance認定を別々に記録すべきだ。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一は<em>cross-language security contract</em>である。暗号algorithm、issuer、audience、鍵用途、certificate chain、未知<code>kid</code>の扱いを言語別の慣習へ委ねず、同一vectorで固定する。</p><p>第二はJWKS取得経路そのものの防御である。署名検証が正しくても、無制限response、同時fetch、negative miss、CA設定が弱ければDoSや鍵差し替えの入口になる。size、timeout、concurrency、cache、TLSを一つのthreat modelとして扱う必要がある。</p><p>第三はLLM protocol変換のhub-and-spoke化である。provider間をpairwise translatorで結ぶ代わりに共通IRへ集約すると実装量は減るが、reasoning block、tool結果、usage、stop reasonのlossを共通golden corpusで検出する必要がある。第四はsession単位のprompt cache identityで、単純な会話ID送信ではなくinstanceとsessionをhashした安定keyへ寄せる動きが見える。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>同一のES512 token／JWKSをGo、JavaScript、Kotlin、C#へ与え、正常系とissuer、audience、pool、algorithm、<code>kid</code>、期限、署名改ざんの拒否結果が一致すること。</li><li>JWKS endpointへ巨大body、遅延、5xx、未知<code>kid</code>のburst、同一<code>kid</code>同時requestを与え、response limit、timeout、negative cache、singleflight、同時取得上限が働くこと。</li><li>CA chain、EKU、hostname、redirect、IPv4／IPv6表記を変え、custom CA利用時もTLS検証が無効化されないこと。</li><li>鍵rotationで旧鍵cacheと新鍵取得が競合しても、正当なrequestを長時間拒否せず、未知鍵をfail openしないこと。</li><li>agentgatewayでResponses→Anthropic→Responses、Bedrock native→IR→clientのround-tripを行い、tool call ID、reasoning、usage、stop reason、multi-content順序を比較すること。</li><li>gooseでsession再開・process再起動・複数instanceを試し、prompt cache keyが同一session内で安定し、別session／instance間で衝突しないこと。</li><li>main-only機能はcommit pin、SBOM、rollback、release昇格条件を運用台帳へ記録すること。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox OSEP-0025 verifierのPython SDK追加と、5 SDKすべてでの共通vector完了。</li><li>ES512/JWKS実装のrelease収録、security review、鍵rotation・revocation仕様。</li><li>JWKS negative cacheがrotation直後の正当な新鍵を過度に拒否しないか。</li><li>agentgateway共通IRのstreaming経路、Claude thinking／signature、Bedrock tool useのgolden coverage。</li><li>gooseの新モデル・prompt cache key変更の次期release収録とcache hit率。</li><li>MCP、A2A、AGENTS.md、Agent Routerの静穏状態と次回release。</li><li>AAIF TC、WG、project proposal、新規加入・卒業、security advisory、conformance／certification。</li><li>AGNTCon + MCPCon 2027のsession、workshop、適合性・security testing関連発表。</li></ul>"
+      }
     ],
-    [
-      "goose: skip hidden directories during skill discovery",
-      "https://github.com/aaif-goose/goose/commit/b2e4a92adf929ba98af3a4092ef0c175ee0b7bb8"
-    ],
-    [
-      "agentgateway: add OAuth Client Credentials backend auth",
-      "https://github.com/agentgateway/agentgateway/commit/343ebd4f67e4ac905adce6327a8a96efba472487"
-    ],
-    [
-      "agentgateway: harden proxy chart rendering",
-      "https://github.com/agentgateway/agentgateway/commit/7a0a52c65f3b037961f36f19e5780ce57a6b036d"
-    ],
-    [
-      "agentgateway: reduce stack use for nested policy calls",
-      "https://github.com/agentgateway/agentgateway/commit/85eefe372cb2cd78cbd6c74ac4821cba35aed8e0"
-    ],
-    [
-      "Agent Router: preserve Claude thinking blocks",
-      "https://github.com/theagentrouter/agent-router/commit/91fc99d351db5bdbc5a26c5eb5fba09348b478e7"
-    ],
-    [
-      "Agent Router: map xhigh reasoning to Gemini XHIGH",
-      "https://github.com/theagentrouter/agent-router/commit/ee62aa464a21768af667c3d8923d8be8f3646955"
-    ],
-    [
-      "OpenSandbox: strip protected headers on cross-origin redirects",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/ef51a34f9ae8ec97c30ceea674179d0edb26f492"
-    ],
-    [
-      "OpenSandbox: redact API key in config set output",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/b1e07c0f52c28d3760c4ec42db86c566fdf1fa2e"
-    ],
-    [
-      "OpenSandbox: enable full duplex in execd proxy route",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/8a43f1bb151ed3de79686f310acac76d8a5dcbc4"
-    ],
-    [
-      "OpenSandbox: refresh QEMU resume emptyDir size limit",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/ddce18fa8b6c540966daa69085cf76641e915c51"
-    ],
-    [
-      "OpenSandbox: emit one YAML document per metric sample",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/4f64be77b34eaf67c5b1b872081ee185f3ac902b"
-    ],
-    [
-      "A2A: add Locus integration",
-      "https://github.com/a2aproject/A2A/commit/57542523239ee7b97786b910403f72c5e001d962"
-    ],
-    [
-      "MCP Releases",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
-    ],
-    [
-      "AGENTS.md",
-      "https://github.com/agentsmd/agents.md"
-    ],
-    [
-      "agentgateway Releases",
-      "https://github.com/agentgateway/agentgateway/releases"
-    ],
-    [
-      "A2A Releases",
-      "https://github.com/a2aproject/A2A/releases"
-    ],
-    [
-      "Agent Router Releases",
-      "https://github.com/theagentrouter/agent-router/releases"
-    ],
-    [
-      "OpenSandbox Releases",
-      "https://github.com/opensandbox-group/OpenSandbox/releases"
-    ],
-    [
-      "AAIF Projects",
-      "https://aaif.io/projects"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Working Group Proposals",
-      "https://github.com/aaif/working-group-proposals"
-    ],
-    [
-      "Agent Skills",
-      "https://github.com/agentskills/agentskills"
-    ],
-    [
-      "Open Responses",
-      "https://github.com/openresponses/openresponses"
+    "sources": [
+      [
+        "OpenSandbox: Go OSEP-0025 ES512 verifier and JWKS client",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/e211e95d921b99819868ef390a067f1f960d6335"
+      ],
+      [
+        "OpenSandbox: JavaScript OSEP-0025 verifier and JWKS client",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/8a2ed561e9adc8d0979cb064e20f19f60f903e4a"
+      ],
+      [
+        "OpenSandbox: Kotlin OSEP-0025 verifier and JWKS client",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/8f4d5b3c851fd19e486d72b6f8a1ec578530410d"
+      ],
+      [
+        "OpenSandbox: C# OSEP-0025 verifier and guide",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/4c2d786a15d83899bd6db0477c62993d2bcac897"
+      ],
+      [
+        "OpenSandbox: shared OSEP-0025 cross-language vectors",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/21587237ea173fd25d9c6e43d47acd1cff7e9037"
+      ],
+      [
+        "OpenSandbox: SDK verifier hardening",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/fc807ddf7841789df3ff1d18db65ac3802b686fc"
+      ],
+      [
+        "OpenSandbox: EKU, IPv6 and kid bound follow-up",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/e03dd92b58039c82322221811105461dfc46d280"
+      ],
+      [
+        "agentgateway: buffered Bedrock traffic through IR",
+        "https://github.com/agentgateway/agentgateway/commit/c5978a35fce9d7f2867549e123bf459b9cd8b4cf"
+      ],
+      [
+        "agentgateway: Responses and Messages providers through IR",
+        "https://github.com/agentgateway/agentgateway/commit/1ae55cff3baf596b5296d27b658a054217bef8de"
+      ],
+      [
+        "agentgateway: Responses-to-Anthropic golden test",
+        "https://github.com/agentgateway/agentgateway/commit/4689b2f994e5e3ae3ff8e9ed5e64a6eec0a18ba5"
+      ],
+      [
+        "goose: ChatGPT Codex model and cache support",
+        "https://github.com/aaif-goose/goose/commit/b87aff279222ebf269f228651120043023c749bf"
+      ],
+      [
+        "goose v1.63.0",
+        "https://github.com/aaif-goose/goose/releases/tag/v1.63.0"
+      ],
+      [
+        "MCP Releases",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      ],
+      [
+        "AGENTS.md",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "agentgateway Releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "A2A Releases",
+        "https://github.com/a2aproject/A2A/releases"
+      ],
+      [
+        "Agent Router Releases",
+        "https://github.com/theagentrouter/agent-router/releases"
+      ],
+      [
+        "OpenSandbox Releases",
+        "https://github.com/opensandbox-group/OpenSandbox/releases"
+      ],
+      [
+        "AAIF About",
+        "https://aaif.io/about"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Working Group Proposals",
+        "https://github.com/aaif/working-group-proposals"
+      ],
+      [
+        "AGNTCon + MCPCon North America 2027 keynote announcement",
+        "https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-first-keynote-speakers-for-agntcon-mcpcon-north-america-2027"
+      ],
+      [
+        "Agent Skills",
+        "https://github.com/agentskills/agentskills"
+      ],
+      [
+        "Open Responses",
+        "https://github.com/openresponses/openresponses"
+      ],
+      [
+        "OpenEnv",
+        "https://github.com/openenv/OpenEnv"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-11",
-  "level": "HIGH",
-  "tags": [
-    "Security",
-    "Operations",
-    "MCP",
-    "A2A"
-  ],
-  "title": "存在漏えいを閉じ、egress境界をsnapshotへ固定",
-  "summary": "agentgatewayは未認可者への存在差分を解消。Agent Routerはforward proxyを正しいxDS snapshotへ束縛した。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>agentgateway mainで、config書き込み時の認可を<code>If-None-Match</code>の存在確認より先に実行する修正が入った。従来は権限のないcallerでも、既存resourceなら409、未作成なら403となり、存在を推測できた。Agent Routerはper-rule clusterのforward proxyを、そのxDS snapshotを所有するGatewayだけから解決するよう変更。OpenSandboxではingress request IDを<code>SANDBOX_REQUEST_ID</code>としてsubprocessとauditへ伝播し、同名envの偽装を排除した。</p><p><strong>分析：</strong>共通項は、認可・egress・監査をrequestの正しいscopeへ束縛することだ。resource名、別Gatewayの設定、user-supplied envが判断へ混入すると境界全体が崩れる。正式release前のmain差分だが、multi-tenant基盤へ直接影響するためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>agentgateway：</strong>create-only更新でwrite authorizationを先に評価し、未認可callerにはresourceの有無を問わず403を返す。model、backend、policy名の列挙を足掛かりにする存在oracleを閉じる修正である。</p><p><strong>Agent Router：</strong>一つのrouteが複数Gatewayをparentに持つ場合、従来はsnapshot外のGatewayConfigがproxy選択へ影響し得た。snapshot-owning Gateway一覧を各consumerへ渡し、Envoyごとに意図したCONNECT proxyを適用する。</p><p><strong>OpenSandbox：</strong>trusted ingressのrequest IDをshell argv、環境変数、descendant processへ継承する。callerが同名envを指定しても除去し、headerが無い場合は偽値を残さない。API requestとprocess auditを同じIDで追える。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>extension matrixへKiroを統合。AppsはPartial、Client Credentials、Enterprise Auth、Skills、Tasksは対応と記載。仕様変更ではない。</li><li><strong>AGENTS.md：</strong>前回以降の変更なし。</li><li><strong>goose：</strong>同一tag setを持つ複数memoryを上書きせず全件retrieveする修正とlocal docs search復旧をmainへ統合。正式版は1.62.0。</li><li><strong>agentgateway：</strong>存在oracle修正に加え、Chat Completions／Responsesとbuffered Vertex Gemini replyを共通IR経由へ移行。Vertex ClaudeではJSON key順を整えprompt cache missを抑制。正式版は1.8.1で、main差分の収録は未確認。</li><li><strong>A2A：</strong>重要なcommit／releaseなし。</li><li><strong>Agent Router：</strong>snapshot外Gatewayのforward proxyを選ばない修正をmainへ統合。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>request ID伝播、direct netlink batch、persistent gateway DNS table、非regular upload先の400化をmainへ統合。OSEP-0028と0032はimplemented、0029はimplementingへ進んだ。最新は1.3.1-rc.4。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要なrelease・仕様変更なし。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF公式project一覧は10件のままで、Technical Committee、project proposals、working group proposalsに新規加入・卒業・lifecycle変更はない。MCPのKiro追加は対応状況の可視化でありconformance認定ではない。OpenSandboxではFastPath caller認証とrootfs-only resource overrideがimplementedへ移った。</p><p><strong>分析：</strong>採用台帳では「proposal status」「main commit」「release tag」「実環境conformance」を分けるべきだ。matrixのcheck markだけでなく、version、transport、negative testを確認する必要がある。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一はcontext-bound authorizationだ。存在確認より認可を先にし、proxyはsnapshot所有Gatewayだけから選び、request IDはtrusted ingressからだけ採用する。</p><p>第二はprovider変換の共通IR化で、pairwise translatorを減らす一方、thought signature、custom tool名、reasoning、cache hintのdrop監視が重要になる。第三はprovider固有cache keyの観測である。Vertex ClaudeではJSON key順の修正により、PRの約39k-token試験でcache read比率が74%から92%へ改善しfull missが消えた。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>read-only identityで既存／未作成resourceへwriteし、status、body size、latencyが同じ403になること。</li><li>異なるproxyを持つ複数Gatewayへ同じrouteをattachし、各Envoyがsnapshot所有Gatewayのproxyだけを使うこと。</li><li>OpenSandboxでheader ID、偽装env、headerなしを比較し、API log、argv、process audit、child processのID整合を確認する。</li><li>agentgatewayのIR変換でmulti-candidate Gemini、custom tool、thought signature、reasoning replay、token accountingをgolden test化する。</li><li>Vertex Claudeのkey順修正前後でcache read token、cost、P95、full miss率を測る。</li><li>gooseで同じtag setの複数memoryを保存し、再起動後も全件retrieveできること。</li><li>OpenSandboxの大規模IPv6 deny setをdirect netlink／fallback双方で適用し、silent truncationがないこと。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>agentgatewayの存在oracle、IR統合、Vertex cache修正のrelease収録。</li><li>認可失敗のbody・latency・audit logに別の存在oracleが残らないか。</li><li>Agent Router修正のrelease化とmergeGateways／MergeBackends回帰。</li><li>OpenSandbox request IDのOTel trace連携とlog injection耐性。</li><li>OSEP-0028／0032の1.3.1 stable収録。</li><li>MCP Kiro対応のversion・transport・interop。</li><li>A2A、AGENTS.md、OpenEnv、Agent Skills、Open Responsesの静穏状態。</li><li>AAIF TC、WG、proposal、新規加入・卒業、security advisory。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "agentgateway: authorize writes before If-None-Match existence check",
-      "https://github.com/agentgateway/agentgateway/commit/bbde037083adcc01867cfdfba7594c010f9e1da1"
+  },
+  {
+    "date": "2026-12-12",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
     ],
-    [
-      "Agent Router: resolve forward proxy from snapshot-owning Gateways",
-      "https://github.com/theagentrouter/agent-router/commit/604c4168bccc616ee465c94f1e03f9ccc5449579"
+    "title": "Redirect秘密漏えいを防ぎ、Gateway配備境界を封鎖",
+    "summary": "OpenSandboxはredirect時の資格情報漏えいを防止。agentgatewayはchart注入を封じ、machine identityを強化した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>goose 1.63.0が正式公開され、subdirectory hintをtool resultへ載せてprompt cacheを保つ変更、reasoning item IDの保持、post-quantum key exchangeを優先するrustls更新がreleaseへ入った。OpenSandbox mainではKotlin SDKがcross-origin redirect時にAPI key、Secure Access token、execd tokenを除去し、CLIもconfig設定成功メッセージからAPI keyをmaskする。agentgatewayはuser-controlledなHelm値をescapeし、render後のKubernetes objectをkind・namespace・nameで制限した。さらにOAuth 2.0 Client Credentialsをbackend authへ追加した。</p><p><strong>分析：</strong>本日の共通テーマは、Agent基盤の「便利な自動伝播」を信頼境界で止めることだ。HTTP header、Helm values、reasoning state、MCP handshakeは自動的に次のhopへ渡るほど運用しやすい一方、誤ったorigin・resource・providerへ渡ると秘密漏えい、権限拡大、状態破損になる。資格情報とdeployment境界へ直接影響するためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>goose 1.63.0：</strong>12月10日に正式公開。局所的な<code>AGENTS.md</code>／<code>.goosehints</code>を常駐promptへ積まずtool resultで配送し、prefix cacheを安定させる。reasoning item IDを保持して再生できるようにし、workspace全体でpost-quantum key exchangeを優先する。mainではさらに、現行protocolでdisconnectしたlegacy stdio MCP serverを別processとして再起動し、旧protocol versionで一度だけhandshakeを再試行する修正が入った。</p><p><strong>OpenSandbox：</strong>Kotlin SDKはredirect先のscheme・host・effective portが元requestと異なる場合、<code>OPEN-SANDBOX-*</code>、<code>OPENSANDBOX-*</code>、<code>X-EXECD-ACCESS-TOKEN</code>をcase-insensitiveに除去する。metrics clientにも同じfilterを適用するため、telemetry経路だけが例外にならない。CLIの<code>config set connection.api_key</code>も保存値は維持しつつ表示をmaskする。</p><p><strong>agentgateway：</strong>Gatewayから生成するchartでannotation、label、env、resource mapをJSONとして安全にrenderし、scalarをquoteする。render後は許可されたkind、ownerと同じnamespace、Gateway由来のnameだけを適用対象にする。悪意ある改行やYAML構造が別resourceを生成する経路を狭めた。OAuth Client Credentialsはtoken endpoint、scope、audience、resource、client認証、追加parameterをpolicyで定義でき、無効な設定はrequestを拒否するmain段階の機能である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>前回確認したKiro client matrix追加以降、仕様・releaseの新規変更なし。安定仕様は2026-07-28。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の変更なし。</li><li><strong>goose：</strong>1.63.0を正式公開。prompt cacheを保つsubdirectory hint配送、reasoning ID保持、PQ優先TLSを収録。mainではlegacy stdio MCP handshake再試行、hidden directoryをskill discoveryから除外する修正が続く。</li><li><strong>agentgateway：</strong>OAuth Client Credentials、proxy chart rendering hardening、nested policy callのstack使用量削減、rawPredict routeのpath model優先をmainへ統合。正式版は引き続き1.8.1で、これらの収録は未確認。</li><li><strong>A2A：</strong>Locusをintegration一覧へ追加し、移動済みlinkを修正。protocol releaseはなく、正式版は1.0.1。</li><li><strong>Agent Router：</strong>GCP／AWS Anthropic変換でthinking、signature-only block、redacted thinkingをnon-streaming responseとrequest再生の双方で保持。Gemini 4 Neon／Hydrogen向けに<code>reasoning_effort: xhigh</code>を<code>XHIGH</code>へ変換。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>protected headerのcross-origin除去、CLI secret mask、execd proxyのfull-duplex化、複数回QEMU resume時のemptyDir size更新、stream metricsをsampleごとのYAML documentへ分離。最新releaseは1.3.1-rc.4で、main差分の収録は未確認。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規release・仕様変更なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIFの公式project数は10件のまま。Technical Committee、project proposals、working group proposalsに前回以降の新規加入、卒業、lifecycle変更は確認できなかった。MCP安定仕様は2026-07-28、次回仕様release目標は2027年3月30日。A2Aの正式版は1.0.1で、integration一覧への追加は標準適合認定ではない。</p><p><strong>分析：</strong>goose 1.63.0のようなrelease収録、Agent Router／agentgateway／OpenSandboxのmain commit、MCP／A2Aのprotocol releaseを同じ成熟度として扱わないことが重要だ。運用台帳にはprotocol revision、実装release、main-only fix、interop test結果を別項目で記録したい。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一はcredential propagationのnegative policy化である。どのheaderを付けるかだけでなく、originが変わった時に何を必ず落とすかをSDK共通のcontractにする。metricsやbackground clientを例外にしない点が重要だ。</p><p>第二はdeclarative configurationをuntrusted inputとして扱う流れである。Helm／YAMLは設定でも、改行や型解釈によりresource生成能力を持つ。escape後にkind・namespace・nameを検証する二段構えはAgent Gatewayのcontrol planeに適する。</p><p>第三はmachine identityの標準化で、static API keyだけでなくClient Credentialsによる短寿命token取得へ移る。第四はreasoning stateのportabilityである。thinking textだけでなくsignature、redacted block、reasoning IDを保持しなければ、provider変換やsession resume後のtool継続が壊れる。第五はlegacy interoperabilityを無限retryにせず、processを再生成して一度だけdowngradeするbounded recoveryである。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>OpenSandbox SDKへ同一origin、host変更、port変更、redirect chainを与え、API key、Secure Access、execd tokenが最初のcross-origin hop以降へ出ないこと。custom headerとtrace headerの扱いも記録する。</li><li>CLIのAPI key設定をtable／JSON／YAML出力で実行し、terminal、CI log、shell history、audit logに平文が残らないこと。</li><li>agentgatewayのGateway label、annotation、env、image、secret名へ改行・quote・YAML objectを含む値を投入し、許可外kind、別namespace、別nameがapplyされないこと。</li><li>OAuth Client Credentialsでtoken endpoint障害、期限切れ、scope不足、audience不一致、secret rotationを再現し、fail closedとcache更新を確認する。</li><li>Agent RouterでClaudeのthinking／redacted thinkingをOpenAI形式へ変換して再送し、signature、block順、tool callがround-tripすること。</li><li>gooseの新旧stdio MCP serverを混在させ、legacy retryが一回に限定され、失敗processとstderrが観測できること。</li><li>OpenSandbox execd proxyでrequest body送信中にresponseをstreamし、切断、backpressure、keep-alive再利用を確認する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>agentgatewayのOAuth Client Credentialsとchart hardeningを収録するrelease、およびupgrade時のproxy一回rollout。</li><li>Helm hardening後も<code>rawConfig</code>、CEL、Secret参照に残る注入・権限境界。</li><li>OpenSandboxのredirect protectionがGo、Python、JavaScript、C# SDKへ横展開されるか。</li><li>OpenSandbox 1.3.1 stableとmain-only security／streaming修正の収録範囲。</li><li>goose 1.63.0のPQ TLS互換性、prompt cache効果、legacy MCP retryの次期release収録。</li><li>Agent Routerのthinking round-tripとGemini XHIGH対応のrelease化。</li><li>MCP次期release、A2A spec／SDK、AAIF conformance・security scan。</li><li>AAIF TC、WG、proposal、新規加入・卒業、security advisory、event／certification。</li></ul>"
+      }
     ],
-    [
-      "OpenSandbox: propagate ingress request ID into command execution",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/244d03e6c194563416689973949e0582511487e1"
-    ],
-    [
-      "agentgateway: Chat Completions and Responses through shared IR",
-      "https://github.com/agentgateway/agentgateway/commit/6bfca0ef68eb25b61b94b14e55fb79f8a9f402b9"
-    ],
-    [
-      "agentgateway: buffered Vertex Gemini replies through shared IR",
-      "https://github.com/agentgateway/agentgateway/commit/abc48e35e2a1ed2786d9e41c96748f71d1a79cc1"
-    ],
-    [
-      "agentgateway: stabilize Vertex Claude prompt cache key order",
-      "https://github.com/agentgateway/agentgateway/commit/4b6297c7d73b223d8efd498b94916690e84991ac"
-    ],
-    [
-      "goose: retain every memory sharing a tag set",
-      "https://github.com/aaif-goose/goose/commit/e04fe72f40c6f69a412e5007e09a7a2457a0ad53"
-    ],
-    [
-      "MCP: add Kiro to extension client matrix",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/f440e1ea5997b8d47a736435652f99ccb7b5eeed"
-    ],
-    [
-      "OpenSandbox: direct netlink batches and persistent gateway DNS table",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/1795663cf542d55b210f20296c88bd20d1bc0e2d"
-    ],
-    [
-      "OpenSandbox: update OSEP-0028, OSEP-0029 and OSEP-0032 status",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/f4ea5e07040d26d8b7d69f873295411e7f744ad0"
-    ],
-    [
-      "OpenSandbox: classify non-regular upload target as client error",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/ba42497ceec46d53be487e7c1a179352f8b3ccf5"
-    ],
-    [
-      "agentgateway Releases",
-      "https://github.com/agentgateway/agentgateway/releases"
-    ],
-    [
-      "goose Releases",
-      "https://github.com/aaif-goose/goose/releases"
-    ],
-    [
-      "Agent Router Releases",
-      "https://github.com/theagentrouter/agent-router/releases"
-    ],
-    [
-      "OpenSandbox Releases",
-      "https://github.com/opensandbox-group/OpenSandbox/releases"
-    ],
-    [
-      "A2A Releases",
-      "https://github.com/a2aproject/A2A/releases"
-    ],
-    [
-      "AAIF Projects",
-      "https://aaif.io/projects"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Working Group Proposals",
-      "https://github.com/aaif/working-group-proposals"
-    ],
-    [
-      "AGENTS.md",
-      "https://github.com/agentsmd/agents.md"
-    ],
-    [
-      "OpenEnv",
-      "https://github.com/openenvproject/openenv"
-    ],
-    [
-      "Agent Skills",
-      "https://github.com/agentskills/agentskills"
-    ],
-    [
-      "Open Responses",
-      "https://github.com/openresponses/openresponses"
+    "sources": [
+      [
+        "goose v1.63.0",
+        "https://github.com/aaif-goose/goose/releases/tag/v1.63.0"
+      ],
+      [
+        "goose: retry legacy stdio MCP handshake after disconnect",
+        "https://github.com/aaif-goose/goose/commit/456f6797f75b7324491518ebaa097bea63d9fa78"
+      ],
+      [
+        "goose: skip hidden directories during skill discovery",
+        "https://github.com/aaif-goose/goose/commit/b2e4a92adf929ba98af3a4092ef0c175ee0b7bb8"
+      ],
+      [
+        "agentgateway: add OAuth Client Credentials backend auth",
+        "https://github.com/agentgateway/agentgateway/commit/343ebd4f67e4ac905adce6327a8a96efba472487"
+      ],
+      [
+        "agentgateway: harden proxy chart rendering",
+        "https://github.com/agentgateway/agentgateway/commit/7a0a52c65f3b037961f36f19e5780ce57a6b036d"
+      ],
+      [
+        "agentgateway: reduce stack use for nested policy calls",
+        "https://github.com/agentgateway/agentgateway/commit/85eefe372cb2cd78cbd6c74ac4821cba35aed8e0"
+      ],
+      [
+        "Agent Router: preserve Claude thinking blocks",
+        "https://github.com/theagentrouter/agent-router/commit/91fc99d351db5bdbc5a26c5eb5fba09348b478e7"
+      ],
+      [
+        "Agent Router: map xhigh reasoning to Gemini XHIGH",
+        "https://github.com/theagentrouter/agent-router/commit/ee62aa464a21768af667c3d8923d8be8f3646955"
+      ],
+      [
+        "OpenSandbox: strip protected headers on cross-origin redirects",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/ef51a34f9ae8ec97c30ceea674179d0edb26f492"
+      ],
+      [
+        "OpenSandbox: redact API key in config set output",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/b1e07c0f52c28d3760c4ec42db86c566fdf1fa2e"
+      ],
+      [
+        "OpenSandbox: enable full duplex in execd proxy route",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/8a43f1bb151ed3de79686f310acac76d8a5dcbc4"
+      ],
+      [
+        "OpenSandbox: refresh QEMU resume emptyDir size limit",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/ddce18fa8b6c540966daa69085cf76641e915c51"
+      ],
+      [
+        "OpenSandbox: emit one YAML document per metric sample",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/4f64be77b34eaf67c5b1b872081ee185f3ac902b"
+      ],
+      [
+        "A2A: add Locus integration",
+        "https://github.com/a2aproject/A2A/commit/57542523239ee7b97786b910403f72c5e001d962"
+      ],
+      [
+        "MCP Releases",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      ],
+      [
+        "AGENTS.md",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "agentgateway Releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "A2A Releases",
+        "https://github.com/a2aproject/A2A/releases"
+      ],
+      [
+        "Agent Router Releases",
+        "https://github.com/theagentrouter/agent-router/releases"
+      ],
+      [
+        "OpenSandbox Releases",
+        "https://github.com/opensandbox-group/OpenSandbox/releases"
+      ],
+      [
+        "AAIF Projects",
+        "https://aaif.io/projects"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Working Group Proposals",
+        "https://github.com/aaif/working-group-proposals"
+      ],
+      [
+        "Agent Skills",
+        "https://github.com/agentskills/agentskills"
+      ],
+      [
+        "Open Responses",
+        "https://github.com/openresponses/openresponses"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-10",
-  "level": "HIGH",
-  "tags": [
-    "Security",
-    "Operations",
-    "A2A",
-    "MCP"
-  ],
-  "title": "AAIF 1周年、適合性と安全運用を次の軸へ",
-  "summary": "310組織・10プロジェクトへ拡大。OpenSandbox RC4とA2A拡張一覧が運用・標準化を前進。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>AAIFは設立1周年の12月9日、参加組織310、OSS 10件、code contributor 7,027人、初参加contributor 6,334人、MCP SDK download 50億超、Working Group 8件という規模を公表した。同時に2027年の重点として、Working Group／committeeの成果公開、training・certification、security scan、conformance program、project supportの整備を挙げた。OpenSandboxは1.3.1-rc.4を公開し、execd認証、live snapshot、idle-pause、CPU throttling観測をまとめて前進させた。A2Aは拡張一覧を新設し、Official／Experimental／Example／Independentの成熟度とガバナンス境界を明示した。</p><p><strong>分析：</strong>本日の転換点は、採用拡大を「互換性と安全性を検証できる仕組み」へ接続し始めたことにある。AAIFのconformance／security scan方針、A2A拡張の成熟度表示、sandbox実行面の認証・観測は同じ方向を向く。OpenSandbox RCには実行APIの未認証アクセスを閉じる変更が含まれ、運用設計への影響が大きいためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>AAIFの次段階：</strong>公式集計では、設立時の49 founding member／3 projectから、310 member organization／10 OSS projectへ拡大した。Member Pulse回答者の51%がagentic AIを本番規模で運用し、89%がMCPを利用または評価中という。2027年は、公開成果、教育・認定、security scan、conformanceを追加する方針である。数字は自己申告調査を含むため母集団の偏りには注意が必要だが、foundationの役割が普及促進から適合性・供給網・運用保証へ広がる明確なシグナルである。</p><p><strong>OpenSandbox 1.3.1-rc.4：</strong>Kubernetesの<code>secureAccess</code>でexecd tokenを注入し、ping／ready以外のport 44772 requestを未認証なら401にするguardが入った。Fast Sandboxでは差分memory snapshot、OCI blob cache、bounded upload、paused runtime teardownなどを実装し、ghost executionと2 MiB THP tmpfs corruptionも修正した。idle-pause sweepはtenant公平な並行処理とchunked Redis MGETへ移り、simulationで14.87倍高速化した。CPU throttling counterはexecd、CLI、5 SDKへ揃った。いずれもRCであり、stable採用前に互換性とrollbackを確認する必要がある。</p><p><strong>agentgatewayの失敗意味論：</strong>mainではmoderation／webhook guardrailの非2xxを判定結果として扱わず「guardrail自体のerror」として返す修正、MCP multiplexでlist methodを持たないtargetをskipする修正、statelessな<code>notifications/initialized</code>をupstreamへfanoutしない修正が統合された。加えてrevision不一致の設定更新を<code>If-Match</code>で412にする。拒否、機能非対応、制御面競合を区別できるため、誤遮断とstale writeの双方を減らせるmain-only差分である。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>前回以降、仕様・SDKの重要な新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の重要な変更なし。</li><li><strong>goose：</strong>Rust TLS stackをrustls 0.23.48へ上げ、workspaceで<code>prefer-post-quantum</code>を有効化した。subdirectoryの<code>AGENTS.md</code>／<code>.goosehints</code>は常駐promptへ足すのではなくtool resultに同梱し、prompt cacheを保つ方式へ変更。versionはmainで1.63.0へ進んだが、公式releaseの最新は1.62.0であり、1.63.0公開とは扱わない。</li><li><strong>agentgateway：</strong>MCP初期化通知の不要fanout抑制、multiplex listのcapability判定、guardrail非2xxのerror化、<code>If-Match</code>によるstale write防止、TLS cipher不一致時のpanic回避、htpasswd CRLF／duplicate処理、UDPRoute対応をmainへ統合。release収録は未確認。</li><li><strong>A2A：</strong>Extensions Listを新設。Officialは現在0件で、ExperimentalにCRATB Auth、Live Audio、Media Type Schemas、OID4VP in-task authorization、Structured Input等を掲載した。Official／Experimentalはa2aprojectのgovernance下、Independentは発見性のための掲載でendorsementではない。</li><li><strong>Agent Router：</strong>前回以降の重要なcommit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.4を公開。execd access token、snapshot／pause性能、tenant-fair sweep、CPU throttling counter、pool-only create、deadlock修正を含むpre-releaseである。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更は確認できなかった。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>A2A Extensions Listは、core specificationを膨らませず実験を進めるため、Official、Experimental、Example、Independentを分離した。現時点でOfficial extensionはなく、Experimentalはa2aproject管理下だが互換性保証前、Independentは外部開発者の提案を探しやすくするだけである。AAIFは2027年にconformance programとsecurity scanを提供する意向を示した。一方、Technical Committee、project proposals、working group proposalsでは前回以降の新規加入・卒業・lifecycle変更を確認できなかった。</p><p><strong>分析：</strong>「repositoryにある」ことと「標準として保証される」ことの間を段階表示する設計は重要である。調達仕様ではOfficial／Experimental／Independentを同列に扱わず、拡張ID、version、fallback、security review、conformance resultを記録すべきだ。AAIFの2027年計画が実装されれば、projectごとにばらつく自己適合試験を共通の採用ゲートへ寄せられる可能性があるが、test suite、badge条件、失効手順は今後の公開待ちである。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一は「protocol adoption」から「conformance evidence」への移行である。A2Aの拡張成熟度とAAIFのconformance方針により、機能有無だけでなく、どのversion・test vector・security profileに適合したかが運用資産になる。</p><p>第二はagent runtimeのcontrol plane／data plane競合を明示的に処理する流れだ。agentgatewayの<code>If-Match</code>は設定revisionを、OpenSandboxのsecureAccessはexecd到達権を、tenant-fair sweepはbackground maintenanceの公平性を制御する。第三はfailure semanticsの厳密化で、guardrail serviceの障害をpolicy violationと混同せず、MCP targetのcapability不足を全体障害にしない。</p><p>第四は暗号とcontext deliveryの先回りである。gooseのpost-quantum優先TLSは依存先の対応状況を含むmain段階の変更であり、handshake互換性とCPU／latencyの実測が必要になる。subdirectory hintをtool resultへ載せる方式は、必要な局所contextを渡しつつprefix cacheを安定させる設計で、長時間agentのcost／latency最適化に直結する。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>OpenSandboxの<code>secureAccess</code>有効／無効でport 44772へ直接到達し、ping／ready以外が401になること、token rotation、log masking、poolRefとの排他を確認する。</li><li>live snapshotを連続取得し、差分memory、pause時間、復旧RTO、object storage量、2 MiB THP workload、失敗時のghost processを測る。RCからstableへのrollback pathも保持する。</li><li>agentgatewayでguardrailを401、429、500、timeoutにし、policy rejectionとdependency errorが別metric／alertになることを確認する。MCP multiplexではtools／resources／promptsの一部を持たないserverを混在させる。</li><li>同じrevisionを並行更新し、古い<code>If-Match</code>が412となること、controllerが再取得・mergeして再試行することを検証する。</li><li>gooseのPQ優先TLSをproxy、TLS inspection、古いserverと組み合わせ、negotiated group、fallback、handshake P95、CPUを記録する。main commitを本番releaseと誤認しない。</li><li>A2A extensionごとに成熟度、owner、threat model、fallback、schema validation、interop testを台帳化し、Independent extensionは明示承認なしにproductionへ入れない。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>AAIFのconformance program、security scan、training／certificationの対象project、公開時期、失効・再認定条件。</li><li>A2Aで最初のOfficial extensionが承認される条件と、Experimental draftのversioning／互換性policy。</li><li>OpenSandbox 1.3.1 stableの公開、rc.4からの差分、secureAccess移行note、snapshot corruption修正の回帰試験。</li><li>goose 1.63.0の正式releaseと、PQ優先TLS・subdirectory hint deliveryの収録範囲。</li><li>agentgatewayのMCP／guardrail／<code>If-Match</code>修正のrelease化、412 retry stormとerror telemetry。</li><li>MCP、AGENTS.md、Agent Routerの静穏状態が次回仕様・releaseで動くか。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規加入・卒業project、security advisory、interop event。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "AAIF: AAIF Turns One — The People Building the Internet of Agents",
-      "https://aaif.io/blog/aaif-turns-one-the-people-building-the-internet-of-agents"
+  },
+  {
+    "date": "2026-12-11",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
     ],
-    [
-      "AAIF Projects",
-      "https://aaif.io/projects"
+    "title": "存在漏えいを閉じ、egress境界をsnapshotへ固定",
+    "summary": "agentgatewayは未認可者への存在差分を解消。Agent Routerはforward proxyを正しいxDS snapshotへ束縛した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>agentgateway mainで、config書き込み時の認可を<code>If-None-Match</code>の存在確認より先に実行する修正が入った。従来は権限のないcallerでも、既存resourceなら409、未作成なら403となり、存在を推測できた。Agent Routerはper-rule clusterのforward proxyを、そのxDS snapshotを所有するGatewayだけから解決するよう変更。OpenSandboxではingress request IDを<code>SANDBOX_REQUEST_ID</code>としてsubprocessとauditへ伝播し、同名envの偽装を排除した。</p><p><strong>分析：</strong>共通項は、認可・egress・監査をrequestの正しいscopeへ束縛することだ。resource名、別Gatewayの設定、user-supplied envが判断へ混入すると境界全体が崩れる。正式release前のmain差分だが、multi-tenant基盤へ直接影響するためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>agentgateway：</strong>create-only更新でwrite authorizationを先に評価し、未認可callerにはresourceの有無を問わず403を返す。model、backend、policy名の列挙を足掛かりにする存在oracleを閉じる修正である。</p><p><strong>Agent Router：</strong>一つのrouteが複数Gatewayをparentに持つ場合、従来はsnapshot外のGatewayConfigがproxy選択へ影響し得た。snapshot-owning Gateway一覧を各consumerへ渡し、Envoyごとに意図したCONNECT proxyを適用する。</p><p><strong>OpenSandbox：</strong>trusted ingressのrequest IDをshell argv、環境変数、descendant processへ継承する。callerが同名envを指定しても除去し、headerが無い場合は偽値を残さない。API requestとprocess auditを同じIDで追える。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>extension matrixへKiroを統合。AppsはPartial、Client Credentials、Enterprise Auth、Skills、Tasksは対応と記載。仕様変更ではない。</li><li><strong>AGENTS.md：</strong>前回以降の変更なし。</li><li><strong>goose：</strong>同一tag setを持つ複数memoryを上書きせず全件retrieveする修正とlocal docs search復旧をmainへ統合。正式版は1.62.0。</li><li><strong>agentgateway：</strong>存在oracle修正に加え、Chat Completions／Responsesとbuffered Vertex Gemini replyを共通IR経由へ移行。Vertex ClaudeではJSON key順を整えprompt cache missを抑制。正式版は1.8.1で、main差分の収録は未確認。</li><li><strong>A2A：</strong>重要なcommit／releaseなし。</li><li><strong>Agent Router：</strong>snapshot外Gatewayのforward proxyを選ばない修正をmainへ統合。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>request ID伝播、direct netlink batch、persistent gateway DNS table、非regular upload先の400化をmainへ統合。OSEP-0028と0032はimplemented、0029はimplementingへ進んだ。最新は1.3.1-rc.4。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要なrelease・仕様変更なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF公式project一覧は10件のままで、Technical Committee、project proposals、working group proposalsに新規加入・卒業・lifecycle変更はない。MCPのKiro追加は対応状況の可視化でありconformance認定ではない。OpenSandboxではFastPath caller認証とrootfs-only resource overrideがimplementedへ移った。</p><p><strong>分析：</strong>採用台帳では「proposal status」「main commit」「release tag」「実環境conformance」を分けるべきだ。matrixのcheck markだけでなく、version、transport、negative testを確認する必要がある。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一はcontext-bound authorizationだ。存在確認より認可を先にし、proxyはsnapshot所有Gatewayだけから選び、request IDはtrusted ingressからだけ採用する。</p><p>第二はprovider変換の共通IR化で、pairwise translatorを減らす一方、thought signature、custom tool名、reasoning、cache hintのdrop監視が重要になる。第三はprovider固有cache keyの観測である。Vertex ClaudeではJSON key順の修正により、PRの約39k-token試験でcache read比率が74%から92%へ改善しfull missが消えた。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>read-only identityで既存／未作成resourceへwriteし、status、body size、latencyが同じ403になること。</li><li>異なるproxyを持つ複数Gatewayへ同じrouteをattachし、各Envoyがsnapshot所有Gatewayのproxyだけを使うこと。</li><li>OpenSandboxでheader ID、偽装env、headerなしを比較し、API log、argv、process audit、child processのID整合を確認する。</li><li>agentgatewayのIR変換でmulti-candidate Gemini、custom tool、thought signature、reasoning replay、token accountingをgolden test化する。</li><li>Vertex Claudeのkey順修正前後でcache read token、cost、P95、full miss率を測る。</li><li>gooseで同じtag setの複数memoryを保存し、再起動後も全件retrieveできること。</li><li>OpenSandboxの大規模IPv6 deny setをdirect netlink／fallback双方で適用し、silent truncationがないこと。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>agentgatewayの存在oracle、IR統合、Vertex cache修正のrelease収録。</li><li>認可失敗のbody・latency・audit logに別の存在oracleが残らないか。</li><li>Agent Router修正のrelease化とmergeGateways／MergeBackends回帰。</li><li>OpenSandbox request IDのOTel trace連携とlog injection耐性。</li><li>OSEP-0028／0032の1.3.1 stable収録。</li><li>MCP Kiro対応のversion・transport・interop。</li><li>A2A、AGENTS.md、OpenEnv、Agent Skills、Open Responsesの静穏状態。</li><li>AAIF TC、WG、proposal、新規加入・卒業、security advisory。</li></ul>"
+      }
     ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Working Group Proposals",
-      "https://github.com/aaif/working-group-proposals"
-    ],
-    [
-      "OpenSandbox 1.3.1-rc.4",
-      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.4"
-    ],
-    [
-      "A2A: add A2A Extensions List page",
-      "https://github.com/a2aproject/A2A/commit/bf2568816656c17ae37eea51fc58699f6c02072b"
-    ],
-    [
-      "A2A Extensions",
-      "https://a2a-protocol.org/latest/extensions/"
-    ],
-    [
-      "goose: prefer post-quantum TLS key exchange",
-      "https://github.com/aaif-goose/goose/commit/6240e3d8874e749020f9c9163a025ce7e1242b9a"
-    ],
-    [
-      "goose: deliver subdirectory hints in tool results",
-      "https://github.com/aaif-goose/goose/commit/f50f81c3b3cc81b22c2243f969044a784702d6fe"
-    ],
-    [
-      "goose Releases",
-      "https://github.com/aaif-goose/goose/releases"
-    ],
-    [
-      "agentgateway: avoid upstream fanout for initialized notification",
-      "https://github.com/agentgateway/agentgateway/commit/96c66a403441de90457c6f5e313ef5500bdf0077"
-    ],
-    [
-      "agentgateway: skip targets lacking a list method",
-      "https://github.com/agentgateway/agentgateway/commit/024f4b9a6284af1ffba4440a33b0c9649d5654f7"
-    ],
-    [
-      "agentgateway: reject stale writes with If-Match",
-      "https://github.com/agentgateway/agentgateway/commit/9749b65e188281ee2c8d5507a2081e190569cce3"
-    ],
-    [
-      "agentgateway: treat guardrail non-2xx as an error",
-      "https://github.com/agentgateway/agentgateway/commit/b6313bba4be01ede9c6fe9a892938f7bdb044182"
-    ],
-    [
-      "agentgateway Releases",
-      "https://github.com/agentgateway/agentgateway/releases"
-    ],
-    [
-      "MCP Specification",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol"
-    ],
-    [
-      "AGENTS.md",
-      "https://github.com/agentsmd/agents.md"
-    ],
-    [
-      "Agent Router",
-      "https://github.com/theagentrouter/agent-router"
-    ],
-    [
-      "OpenEnv",
-      "https://github.com/openenvproject/openenv"
-    ],
-    [
-      "Agent Skills",
-      "https://github.com/agentskills/agentskills"
-    ],
-    [
-      "Open Responses",
-      "https://github.com/openresponses/openresponses"
+    "sources": [
+      [
+        "agentgateway: authorize writes before If-None-Match existence check",
+        "https://github.com/agentgateway/agentgateway/commit/bbde037083adcc01867cfdfba7594c010f9e1da1"
+      ],
+      [
+        "Agent Router: resolve forward proxy from snapshot-owning Gateways",
+        "https://github.com/theagentrouter/agent-router/commit/604c4168bccc616ee465c94f1e03f9ccc5449579"
+      ],
+      [
+        "OpenSandbox: propagate ingress request ID into command execution",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/244d03e6c194563416689973949e0582511487e1"
+      ],
+      [
+        "agentgateway: Chat Completions and Responses through shared IR",
+        "https://github.com/agentgateway/agentgateway/commit/6bfca0ef68eb25b61b94b14e55fb79f8a9f402b9"
+      ],
+      [
+        "agentgateway: buffered Vertex Gemini replies through shared IR",
+        "https://github.com/agentgateway/agentgateway/commit/abc48e35e2a1ed2786d9e41c96748f71d1a79cc1"
+      ],
+      [
+        "agentgateway: stabilize Vertex Claude prompt cache key order",
+        "https://github.com/agentgateway/agentgateway/commit/4b6297c7d73b223d8efd498b94916690e84991ac"
+      ],
+      [
+        "goose: retain every memory sharing a tag set",
+        "https://github.com/aaif-goose/goose/commit/e04fe72f40c6f69a412e5007e09a7a2457a0ad53"
+      ],
+      [
+        "MCP: add Kiro to extension client matrix",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/f440e1ea5997b8d47a736435652f99ccb7b5eeed"
+      ],
+      [
+        "OpenSandbox: direct netlink batches and persistent gateway DNS table",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/1795663cf542d55b210f20296c88bd20d1bc0e2d"
+      ],
+      [
+        "OpenSandbox: update OSEP-0028, OSEP-0029 and OSEP-0032 status",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/f4ea5e07040d26d8b7d69f873295411e7f744ad0"
+      ],
+      [
+        "OpenSandbox: classify non-regular upload target as client error",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/ba42497ceec46d53be487e7c1a179352f8b3ccf5"
+      ],
+      [
+        "agentgateway Releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "goose Releases",
+        "https://github.com/aaif-goose/goose/releases"
+      ],
+      [
+        "Agent Router Releases",
+        "https://github.com/theagentrouter/agent-router/releases"
+      ],
+      [
+        "OpenSandbox Releases",
+        "https://github.com/opensandbox-group/OpenSandbox/releases"
+      ],
+      [
+        "A2A Releases",
+        "https://github.com/a2aproject/A2A/releases"
+      ],
+      [
+        "AAIF Projects",
+        "https://aaif.io/projects"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Working Group Proposals",
+        "https://github.com/aaif/working-group-proposals"
+      ],
+      [
+        "AGENTS.md",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "OpenEnv",
+        "https://github.com/openenvproject/openenv"
+      ],
+      [
+        "Agent Skills",
+        "https://github.com/agentskills/agentskills"
+      ],
+      [
+        "Open Responses",
+        "https://github.com/openresponses/openresponses"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-09",
-  "level": "MEDIUM",
-  "tags": [
-    "Operations",
-    "MCP",
-    "Security",
-    "A2A"
-  ],
-  "title": "agentgateway、中立化後の外部貢献が2.7倍",
-  "summary": "AAIF移管後の共同開発が定量化。OTLP制御、CPU throttling、rollout修復もmainへ進んだ。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>AAIFは12月8日、agentgatewayが6月4日に中立ガバナンスへ移ってからの活動を公開した。移行前5か月と移行後6か月の月平均で、active contributorは40から79、外部contributorが開いたPRは41から104、mergeされた外部PRは23から63へ増えた。同日以降のmainでは、agentgatewayのOTLP export制御、LLM API間の共通IR、生成証明書の既定曲線P-384化、Agent Routerのstale extproc pod置換、OpenSandboxのCPU throttling counterが統合された。</p><p><strong>分析：</strong>本日の共通項は、標準の採用数ではなく「共同開発と本番運用を測れる状態」への移行である。中立化の成果を外部PR比率で検証し、data planeでは観測exportのbackpressure、rollout中の旧sidecar、CPU quotaによる遅延を直接扱う。仕様破壊や新stable releaseではないためMEDIUMとしたが、運用PoCには即時反映する価値がある。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>agentgatewayの中立化後6か月：</strong>AAIF公式集計では2026年初から12月初までにcontainer image pullが1億超、code contributorが374人、うち86%がSolo.io外、参加組織が129超、merge PRが2,083件となった。移行後は月平均active contributorが2.0倍、外部PR openが2.5倍、外部PR mergeが2.7倍である。これは単なるstar増ではなく、保守権限・review能力を複数企業へ広げる中立ガバナンスの実効性を示す指標である。</p><p><strong>OTLP export control：</strong>agentgateway mainにbatch、queue、同時送信数、retryを設定できるexport制御が入った。既定はbatch 512 records／4MiB、queue 65,536 records／64MiB、concurrency 1で、queue超過分はdropされる。接続失敗、timeout、retry可能なOTLP応答を既定3回再送し、HTTP 408、429、502、503、504を既定対象とする。観測基盤障害時にgateway本体のmemoryと接続数が無制限に膨らむのを防ぐ設計点である。</p><p><strong>信頼境界の既定変更：</strong>agentgatewayがCA CSRと動的CA leaf certificateに使う楕円曲線の既定をP-256からP-384へ変更した。明示設定ならP-256も残る。新旧podで生成鍵の既定が変わるため、HSM／CA policy、証明書発行時間、CPU負荷、相互接続をupgrade試験に含める必要がある。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>extension client matrixへPaperclip、Cherry Studio、Docker Agent、Mastra、FastMCP、Microsoft Agent Framework、ToolHiveを追加し、Apps、Client Credentials、Skills、Tasks、Eventsの対応状況を整理した。仕様本文の変更ではなく実装interopの可視化である。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の変更なし。</li><li><strong>goose：</strong>OpenAI Responses系でreasoning item IDを保存・再送し、Azure FoundryでID欠落の旧sessionを再生してHTTP 400になる経路を回避した。Anthropic向けMCP tool変換ではdescriptionが無い場合にfield自体を省略する。既定Anthropic modelの更新もmainへ入ったが、最新正式版は1.62.0のままである。</li><li><strong>agentgateway：</strong>Chat CompletionsとAnthropic Messagesを共通IR経由で変換する大規模整理、Gemini／Vertex Interactionsのdetect、OTLP export control、P-384既定化をmainへ統合。最新正式版は1.8.1で、これらmain差分のrelease収録は未確認。</li><li><strong>A2A：</strong>仕様repositoryに重要な新規commit／releaseなし。</li><li><strong>Agent Router：</strong>rollout中に古いextproc imageや一度失敗したextprocを持つEnvoy podを検出し、readyな新podが確保された後にstale podを置換する修正を統合した。main差分でありrelease収録は未確認。</li><li><strong>OpenSandbox：</strong>cgroup v1／v2からsandbox base quotaとworkload quotaのthrottled period／時間を取得し、CLIと各言語SDKへ公開した。counterはallocation開始後のbaseline相対値で、workload counterはcgroup v2かつquota有効時のみ利用できる。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更は確認できなかった。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF公式project一覧は引き続き10件で、Technical Committee、project proposals、working group proposalsに前回以降の新規加入・卒業・lifecycle変更はない。12月8日の公式記事は、agentgateway移管後に非Solo.io参加者の比率が63%から78%、識別できる外部組織が38から105へ増えたと報告した。12月9日にはTorontoでAgentic AI Nightが予定されている。</p><p><strong>分析：</strong>中立性はcharterの存在だけでは測れない。外部PRのopen数だけでなくmerge数、active maintainerの所属分散、release cadence、security responseを継続して見るべきである。今回の外部merge 2.7倍は強い正のシグナルだが、review権限やrelease署名者の分散までは同記事だけでは判断できない。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一は、AI gatewayがprotocol変換器から「負荷を持つ観測pipeline」へ変わったことだ。OTLPは障害時こそ滞留しやすく、batch size、queue上限、concurrency、retry budgetがdata planeのSLOを左右する。telemetryを失わないこととgatewayを守ることの優先順位を明示する必要がある。</p><p>第二は、CPU使用率だけではagent実行の遅延原因を説明できないという認識である。OpenSandboxのthrottled period／usecにより、CPU使用率が低くてもquotaで待たされた状態を識別できる。第三は安全なKubernetes rolloutで、Agent Routerは旧extprocを単に消すのではなく、新podのreadyを待って置換する。可用性とconfig freshnessを同時に満たす制御が標準的になりつつある。</p><p>第四はLLM APIの共通IR化である。provider間変換を個別pairで増やすのではなく、Chat Completions、Messages、Responsesを内部表現へ落とすことでtool call、reasoning、service tierなどの意味保持を試験しやすくする。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>OTLP collectorを停止・429・503・高遅延にし、queue depth、drop数、retry回数、gateway memory、request P99を同時に測る。観測障害が推論trafficへ波及しない上限を決める。</li><li>P-256既定の旧podとP-384既定の新podを混在させ、CA発行、SPIFFE identity、mTLS handshake、HSM対応、CPU costを比較する。暗黙の既定値に依存する構成は明示化する。</li><li>Agent Router rolloutで旧extproc image、CrashLoopしたextproc、ready replica不足を作り、新pod確保前に旧podが削除されないことと、最終的にstale podが残らないことを確認する。</li><li>OpenSandboxでは<code>cpu_used_pct</code>とbase／workloadの<code>nr_throttled</code>、<code>throttled_usec</code>を並べ、token throughputやtool latencyとの相関を取る。counter resetをsandbox再作成と誤認しない。</li><li>gooseでAzure Foundryの新sessionと旧sessionを再生し、reasoning IDあり／なしの挙動を確認する。descriptionなしMCP toolがAnthropicで受理されることもinterop testへ加える。</li><li>MCP extension matrixはcheck markだけを採用根拠にせず、利用するApps／Tasks／Eventsのdelivery modeを実機で確認する。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>agentgatewayのOTLP export control、共通IR、P-384既定が次回releaseへ収録される時期とupgrade note。</li><li>OTLP queue overflow時のdrop metric、retry storm抑制、collectorとのbackpressure実測。</li><li>Agent Routerのstale extproc修正のrelease化と、大規模rolloutでのpod churn。</li><li>OpenSandbox throttling counterのrelease収録、Prometheus／OTel連携、cgroup v1／v2の意味差。</li><li>agentgatewayの中立化指標について、maintainer／reviewer／release署名権限の組織分散。</li><li>MCP extension matrix追加clientのTasks／Events相互運用、A2A・AGENTS.mdの静穏状態。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規project／卒業、security・certification更新。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "AAIF: Six months in the AAIF — agentgateway's community takes off",
-      "https://aaif.io/blog/six-months-in-the-aaif-agentgateway-s-community-takes-off"
+  },
+  {
+    "date": "2026-12-10",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "A2A",
+      "MCP"
     ],
-    [
-      "MCP: add seven clients to the extension matrix",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/8ac6f19d8ba53dde4860021ab9e7f3e1187f120f"
+    "title": "AAIF 1周年、適合性と安全運用を次の軸へ",
+    "summary": "310組織・10プロジェクトへ拡大。OpenSandbox RC4とA2A拡張一覧が運用・標準化を前進。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>AAIFは設立1周年の12月9日、参加組織310、OSS 10件、code contributor 7,027人、初参加contributor 6,334人、MCP SDK download 50億超、Working Group 8件という規模を公表した。同時に2027年の重点として、Working Group／committeeの成果公開、training・certification、security scan、conformance program、project supportの整備を挙げた。OpenSandboxは1.3.1-rc.4を公開し、execd認証、live snapshot、idle-pause、CPU throttling観測をまとめて前進させた。A2Aは拡張一覧を新設し、Official／Experimental／Example／Independentの成熟度とガバナンス境界を明示した。</p><p><strong>分析：</strong>本日の転換点は、採用拡大を「互換性と安全性を検証できる仕組み」へ接続し始めたことにある。AAIFのconformance／security scan方針、A2A拡張の成熟度表示、sandbox実行面の認証・観測は同じ方向を向く。OpenSandbox RCには実行APIの未認証アクセスを閉じる変更が含まれ、運用設計への影響が大きいためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>AAIFの次段階：</strong>公式集計では、設立時の49 founding member／3 projectから、310 member organization／10 OSS projectへ拡大した。Member Pulse回答者の51%がagentic AIを本番規模で運用し、89%がMCPを利用または評価中という。2027年は、公開成果、教育・認定、security scan、conformanceを追加する方針である。数字は自己申告調査を含むため母集団の偏りには注意が必要だが、foundationの役割が普及促進から適合性・供給網・運用保証へ広がる明確なシグナルである。</p><p><strong>OpenSandbox 1.3.1-rc.4：</strong>Kubernetesの<code>secureAccess</code>でexecd tokenを注入し、ping／ready以外のport 44772 requestを未認証なら401にするguardが入った。Fast Sandboxでは差分memory snapshot、OCI blob cache、bounded upload、paused runtime teardownなどを実装し、ghost executionと2 MiB THP tmpfs corruptionも修正した。idle-pause sweepはtenant公平な並行処理とchunked Redis MGETへ移り、simulationで14.87倍高速化した。CPU throttling counterはexecd、CLI、5 SDKへ揃った。いずれもRCであり、stable採用前に互換性とrollbackを確認する必要がある。</p><p><strong>agentgatewayの失敗意味論：</strong>mainではmoderation／webhook guardrailの非2xxを判定結果として扱わず「guardrail自体のerror」として返す修正、MCP multiplexでlist methodを持たないtargetをskipする修正、statelessな<code>notifications/initialized</code>をupstreamへfanoutしない修正が統合された。加えてrevision不一致の設定更新を<code>If-Match</code>で412にする。拒否、機能非対応、制御面競合を区別できるため、誤遮断とstale writeの双方を減らせるmain-only差分である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>前回以降、仕様・SDKの重要な新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の重要な変更なし。</li><li><strong>goose：</strong>Rust TLS stackをrustls 0.23.48へ上げ、workspaceで<code>prefer-post-quantum</code>を有効化した。subdirectoryの<code>AGENTS.md</code>／<code>.goosehints</code>は常駐promptへ足すのではなくtool resultに同梱し、prompt cacheを保つ方式へ変更。versionはmainで1.63.0へ進んだが、公式releaseの最新は1.62.0であり、1.63.0公開とは扱わない。</li><li><strong>agentgateway：</strong>MCP初期化通知の不要fanout抑制、multiplex listのcapability判定、guardrail非2xxのerror化、<code>If-Match</code>によるstale write防止、TLS cipher不一致時のpanic回避、htpasswd CRLF／duplicate処理、UDPRoute対応をmainへ統合。release収録は未確認。</li><li><strong>A2A：</strong>Extensions Listを新設。Officialは現在0件で、ExperimentalにCRATB Auth、Live Audio、Media Type Schemas、OID4VP in-task authorization、Structured Input等を掲載した。Official／Experimentalはa2aprojectのgovernance下、Independentは発見性のための掲載でendorsementではない。</li><li><strong>Agent Router：</strong>前回以降の重要なcommit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.4を公開。execd access token、snapshot／pause性能、tenant-fair sweep、CPU throttling counter、pool-only create、deadlock修正を含むpre-releaseである。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更は確認できなかった。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>A2A Extensions Listは、core specificationを膨らませず実験を進めるため、Official、Experimental、Example、Independentを分離した。現時点でOfficial extensionはなく、Experimentalはa2aproject管理下だが互換性保証前、Independentは外部開発者の提案を探しやすくするだけである。AAIFは2027年にconformance programとsecurity scanを提供する意向を示した。一方、Technical Committee、project proposals、working group proposalsでは前回以降の新規加入・卒業・lifecycle変更を確認できなかった。</p><p><strong>分析：</strong>「repositoryにある」ことと「標準として保証される」ことの間を段階表示する設計は重要である。調達仕様ではOfficial／Experimental／Independentを同列に扱わず、拡張ID、version、fallback、security review、conformance resultを記録すべきだ。AAIFの2027年計画が実装されれば、projectごとにばらつく自己適合試験を共通の採用ゲートへ寄せられる可能性があるが、test suite、badge条件、失効手順は今後の公開待ちである。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一は「protocol adoption」から「conformance evidence」への移行である。A2Aの拡張成熟度とAAIFのconformance方針により、機能有無だけでなく、どのversion・test vector・security profileに適合したかが運用資産になる。</p><p>第二はagent runtimeのcontrol plane／data plane競合を明示的に処理する流れだ。agentgatewayの<code>If-Match</code>は設定revisionを、OpenSandboxのsecureAccessはexecd到達権を、tenant-fair sweepはbackground maintenanceの公平性を制御する。第三はfailure semanticsの厳密化で、guardrail serviceの障害をpolicy violationと混同せず、MCP targetのcapability不足を全体障害にしない。</p><p>第四は暗号とcontext deliveryの先回りである。gooseのpost-quantum優先TLSは依存先の対応状況を含むmain段階の変更であり、handshake互換性とCPU／latencyの実測が必要になる。subdirectory hintをtool resultへ載せる方式は、必要な局所contextを渡しつつprefix cacheを安定させる設計で、長時間agentのcost／latency最適化に直結する。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>OpenSandboxの<code>secureAccess</code>有効／無効でport 44772へ直接到達し、ping／ready以外が401になること、token rotation、log masking、poolRefとの排他を確認する。</li><li>live snapshotを連続取得し、差分memory、pause時間、復旧RTO、object storage量、2 MiB THP workload、失敗時のghost processを測る。RCからstableへのrollback pathも保持する。</li><li>agentgatewayでguardrailを401、429、500、timeoutにし、policy rejectionとdependency errorが別metric／alertになることを確認する。MCP multiplexではtools／resources／promptsの一部を持たないserverを混在させる。</li><li>同じrevisionを並行更新し、古い<code>If-Match</code>が412となること、controllerが再取得・mergeして再試行することを検証する。</li><li>gooseのPQ優先TLSをproxy、TLS inspection、古いserverと組み合わせ、negotiated group、fallback、handshake P95、CPUを記録する。main commitを本番releaseと誤認しない。</li><li>A2A extensionごとに成熟度、owner、threat model、fallback、schema validation、interop testを台帳化し、Independent extensionは明示承認なしにproductionへ入れない。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>AAIFのconformance program、security scan、training／certificationの対象project、公開時期、失効・再認定条件。</li><li>A2Aで最初のOfficial extensionが承認される条件と、Experimental draftのversioning／互換性policy。</li><li>OpenSandbox 1.3.1 stableの公開、rc.4からの差分、secureAccess移行note、snapshot corruption修正の回帰試験。</li><li>goose 1.63.0の正式releaseと、PQ優先TLS・subdirectory hint deliveryの収録範囲。</li><li>agentgatewayのMCP／guardrail／<code>If-Match</code>修正のrelease化、412 retry stormとerror telemetry。</li><li>MCP、AGENTS.md、Agent Routerの静穏状態が次回仕様・releaseで動くか。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規加入・卒業project、security advisory、interop event。</li></ul>"
+      }
     ],
-    [
-      "goose: preserve reasoning item ID in Responses replay",
-      "https://github.com/aaif-goose/goose/commit/f49f860f4be727bec73925dd2609510da8bdeae0"
-    ],
-    [
-      "goose: omit absent MCP tool description for Anthropic",
-      "https://github.com/aaif-goose/goose/commit/45322b404a2f017c3d78139f672975684fe19b4f"
-    ],
-    [
-      "agentgateway: Chat Completions and Messages IR",
-      "https://github.com/agentgateway/agentgateway/commit/bfcb7f63ab8a4d6e6fb55c64633df8e536ee0df2"
-    ],
-    [
-      "agentgateway: OTLP export controls",
-      "https://github.com/agentgateway/agentgateway/commit/9dcde506a0cee4e442669001ff6ca34a7ec1971e"
-    ],
-    [
-      "agentgateway: default generated certificates to P-384",
-      "https://github.com/agentgateway/agentgateway/commit/15c85f548efee180aff4bb783fe3249a72f385c1"
-    ],
-    [
-      "Agent Router: replace pods with stale extproc during rollout",
-      "https://github.com/theagentrouter/agent-router/commit/fe8c06f568ddefbd67885bb3f24b0054331f3ee0"
-    ],
-    [
-      "OpenSandbox: expose CPU throttling counters per cgroup level",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/edaf48d595a4b6f3f07aff639f5630cbbe7e3d8e"
-    ],
-    [
-      "AAIF Projects",
-      "https://aaif.io/projects"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Working Group Proposals",
-      "https://github.com/aaif/working-group-proposals"
-    ],
-    [
-      "AAIF Events",
-      "https://aaif.io/events?tab=community"
-    ],
-    [
-      "agentgateway Releases",
-      "https://github.com/agentgateway/agentgateway/releases"
-    ],
-    [
-      "goose Releases",
-      "https://github.com/aaif-goose/goose/releases"
+    "sources": [
+      [
+        "AAIF: AAIF Turns One — The People Building the Internet of Agents",
+        "https://aaif.io/blog/aaif-turns-one-the-people-building-the-internet-of-agents"
+      ],
+      [
+        "AAIF Projects",
+        "https://aaif.io/projects"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Working Group Proposals",
+        "https://github.com/aaif/working-group-proposals"
+      ],
+      [
+        "OpenSandbox 1.3.1-rc.4",
+        "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.4"
+      ],
+      [
+        "A2A: add A2A Extensions List page",
+        "https://github.com/a2aproject/A2A/commit/bf2568816656c17ae37eea51fc58699f6c02072b"
+      ],
+      [
+        "A2A Extensions",
+        "https://a2a-protocol.org/latest/extensions/"
+      ],
+      [
+        "goose: prefer post-quantum TLS key exchange",
+        "https://github.com/aaif-goose/goose/commit/6240e3d8874e749020f9c9163a025ce7e1242b9a"
+      ],
+      [
+        "goose: deliver subdirectory hints in tool results",
+        "https://github.com/aaif-goose/goose/commit/f50f81c3b3cc81b22c2243f969044a784702d6fe"
+      ],
+      [
+        "goose Releases",
+        "https://github.com/aaif-goose/goose/releases"
+      ],
+      [
+        "agentgateway: avoid upstream fanout for initialized notification",
+        "https://github.com/agentgateway/agentgateway/commit/96c66a403441de90457c6f5e313ef5500bdf0077"
+      ],
+      [
+        "agentgateway: skip targets lacking a list method",
+        "https://github.com/agentgateway/agentgateway/commit/024f4b9a6284af1ffba4440a33b0c9649d5654f7"
+      ],
+      [
+        "agentgateway: reject stale writes with If-Match",
+        "https://github.com/agentgateway/agentgateway/commit/9749b65e188281ee2c8d5507a2081e190569cce3"
+      ],
+      [
+        "agentgateway: treat guardrail non-2xx as an error",
+        "https://github.com/agentgateway/agentgateway/commit/b6313bba4be01ede9c6fe9a892938f7bdb044182"
+      ],
+      [
+        "agentgateway Releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "MCP Specification",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol"
+      ],
+      [
+        "AGENTS.md",
+        "https://github.com/agentsmd/agents.md"
+      ],
+      [
+        "Agent Router",
+        "https://github.com/theagentrouter/agent-router"
+      ],
+      [
+        "OpenEnv",
+        "https://github.com/openenvproject/openenv"
+      ],
+      [
+        "Agent Skills",
+        "https://github.com/agentskills/agentskills"
+      ],
+      [
+        "Open Responses",
+        "https://github.com/openresponses/openresponses"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-08",
-  "level": "HIGH",
-  "tags": [
-    "MCP",
-    "Security",
-    "Operations",
-    "A2A"
-  ],
-  "title": "Token交換とMCP cache、Gatewayの信頼境界を拡張",
-  "summary": "agentgatewayがRFC 8693委譲とidentity-aware list cacheを実装。共有・失効・迂回の境界が焦点となった。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>agentgatewayのmainに、Substrate policyが指定するRFC 8693 token exchange、MCPのlist応答cache、xDS serverのkeepalive／最大接続時間が統合された。Agent RouterではMergeBackends利用時にGatewayConfigのforward proxyが適用されず、providerへ直接到達していた経路が修正された。</p><p><strong>分析：</strong>本日の共通点は、Gatewayが「通信を中継する」だけでなく、credential委譲、能力一覧の共有範囲、制御面接続の寿命、外向きproxyの強制までを信頼境界として持ち始めたことにある。設定ミスが資格情報の過剰共有やegress迂回へ直結する変更であり、正式release前でもPoC対象にすべきためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>RFC 8693 token exchange：</strong>agentgatewayはactor JWTをsubject tokenとして、audience、scope、resource、requested token type、同名の追加parameterを含む交換要求を扱う。cache keyにはtoken endpointと交換条件を含め、同じactorでも宛先や権限条件が異なるtokenを取り違えない。policy指定endpointはdynamic outbound pathを通し、SSRF保護とcallout proxyを維持する。一方、token endpointのTLS trustはactorの接続先backendと分離し、system rootsを使う。</p><p><strong>MCP list cache：</strong><code>tools/list</code>、<code>prompts/list</code>、<code>resources/list</code>、template、skillsのpageをmethod・cursor・target単位でcacheする。serverがpublicかつ正の<code>ttlMs</code>を示す場合は共有し、それ以外はoperatorが<code>listCache</code>を設定した場合だけ保存する。共有keyには検証済み<code>jwt.sub</code>などを使う設計で、client-controlled headerを使うと他利用者の一覧を読める危険が明記された。<code>list_changed</code>通知で失効し、<code>input_required</code>結果はcacheしない。</p><p><strong>egress迂回の修正：</strong>Agent Routerはmerged clusterでもsnapshotのGatewayからforward proxyを解決し、TLS socketとupstream filterを保ったままproxyで包む。Gateway／GatewayConfigを解決できない場合はtranslationを失敗させ、設定済みproxyを黙って外す経路を閉じた。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>仕様repositoryに前回以降の重要commit／releaseなし。今回の実質差分は実装側のlist cacheである。</li><li><strong>AGENTS.md：</strong>公式repositoryに変更なし。</li><li><strong>goose：</strong>親directoryの<code>.goosehints</code>／<code>AGENTS.md</code>をsibling subdirectoryごとに再読込していた問題を修正し、canonical path単位で一度だけ注入する。global hintが作業directory内にある場合の重複も防ぐ。正式版は1.62.0のまま。</li><li><strong>agentgateway：</strong>token exchange、MCP list cache、xDS keepaliveをmainへ統合。xDSは読まなくなったclientがpush slotを占有し続ける問題へ、30秒keepalive、10秒timeout、30分最大接続時間と10秒graceを既定値として導入した。</li><li><strong>A2A：</strong>仕様repositoryに重要差分なし。</li><li><strong>Agent Router：</strong>MergeBackendsでforward proxyを必ず適用する修正を統合。main差分でありrelease収録は未確認。</li><li><strong>OpenSandbox：</strong>execdのUpperManager lock中に同期directory walk／RemoveAllを行わないよう変更し、deep treeでのFD上限とcleanup quotaを補強。CLIでは不正なnetwork policy／volume JSONのfile、field、indexを明示するよう改善した。新releaseはなし。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規機能・releaseは確認できなかった。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposals、公式newsでは、前回以降の新規project、卒業、lifecycle、認定変更を確認できなかった。公開情報は引き続き10 hosted projectsを示す。12月8日にはオンラインのAAIF Member Showcaseが予定されている。</p><p><strong>分析：</strong>仕様governanceの変更は静穏だが、実装はRFC 8693のdelegationとMCPのcache hintを運用契約へ落とし始めた。標準準拠だけでなく、cache keyに誰のidentityを使うか、token endpointとresource backendのtrust storeを分けるかが相互運用性とsecurityを左右する。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一の傾向は、短期credentialをrequest時に交換するdelegationである。長寿命secretをagentへ渡さずに済む一方、actor、audience、resource、scope、endpointの全組合せがcache identityになる。どれかを省くと権限の強いtokenを別経路へ再利用する危険がある。</p><p>第二は、MCP discoveryをdata planeの性能問題として扱う流れである。list cacheは多数のagentから同じserverへ届く列挙負荷を下げるが、tool一覧そのものが認可結果なら、共有keyと失効通知がauthorization boundaryになる。第三はfail-closed egressで、merged clusterや制御面接続の例外経路にもproxyと寿命を一貫適用する方向である。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>同一actor JWTでaudience、resource、scope、token endpointを一項目ずつ変え、交換tokenが誤ってcache共有されないことを確認する。</li><li>token endpointをloopback、link-local、private CIDR、外部FQDNへ向け、SSRF policyとcallout proxyの結果を記録する。企業CAを使う場合はbackend CAと交換endpointのtrustが別である点を明示する。</li><li>MCP list cacheを<code>jwt.sub</code>、tenant ID、全体共有で比較し、別利用者のtool／resourceが混入しないことを検証する。header値だけをkeyにする構成は採用しない。</li><li><code>list_changed</code>、TTL満了、cursor違い、private response、<code>input_required</code>で期待どおりmiss／失効するか測る。</li><li>MergeBackendsでproxy障害、GatewayConfig欠落、非AI routeとのcluster共有を試し、direct egressへfallbackしないことを確認する。</li><li>xDS clientをread停止・network partitionさせ、push slot解放とproxy再接続時間を観測する。</li><li>gooseでsibling directoryを横断し、親AGENTS.mdが二重注入されず、子directory固有指示だけが追加されることをsession logで確認する。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>agentgatewayのtoken exchange、MCP list cache、xDS寿命管理が次回releaseへ収録される時期とupgrade note。</li><li>MCP list cache hintのserver／client実装拡大、identity keyの推奨profile、<code>list_changed</code>欠落時の整合性。</li><li>token exchange endpointへprivate CAを使う場合のtrust設定と、backend trustとの分離方針。</li><li>Agent Routerのmerged cluster修正のrelease化と、非AI route共有時のstatus condition追加。</li><li>gooseのhint重複修正が次版へ入る時期と、AGENTS.md階層規則のinterop。</li><li>AAIF Member Showcase後の資料、録画、project／working groupへの具体的な提案。</li><li>MCP、A2A、AGENTS.md、OpenEnv、Agent Skills、Open Responsesの静穏状態を継続監視する。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "agentgateway: support Substrate token exchange credentials",
-      "https://github.com/agentgateway/agentgateway/commit/722c4f1bcab2b4d577b3f0ffd15a9b677ed063cc"
+  },
+  {
+    "date": "2026-12-09",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "MCP",
+      "Security",
+      "A2A"
     ],
-    [
-      "agentgateway: cache upstream MCP list responses",
-      "https://github.com/agentgateway/agentgateway/commit/72fd3d2809d2243d5c351eec5c34a8e8eb3808d3"
+    "title": "agentgateway、中立化後の外部貢献が2.7倍",
+    "summary": "AAIF移管後の共同開発が定量化。OTLP制御、CPU throttling、rollout修復もmainへ進んだ。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>AAIFは12月8日、agentgatewayが6月4日に中立ガバナンスへ移ってからの活動を公開した。移行前5か月と移行後6か月の月平均で、active contributorは40から79、外部contributorが開いたPRは41から104、mergeされた外部PRは23から63へ増えた。同日以降のmainでは、agentgatewayのOTLP export制御、LLM API間の共通IR、生成証明書の既定曲線P-384化、Agent Routerのstale extproc pod置換、OpenSandboxのCPU throttling counterが統合された。</p><p><strong>分析：</strong>本日の共通項は、標準の採用数ではなく「共同開発と本番運用を測れる状態」への移行である。中立化の成果を外部PR比率で検証し、data planeでは観測exportのbackpressure、rollout中の旧sidecar、CPU quotaによる遅延を直接扱う。仕様破壊や新stable releaseではないためMEDIUMとしたが、運用PoCには即時反映する価値がある。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>agentgatewayの中立化後6か月：</strong>AAIF公式集計では2026年初から12月初までにcontainer image pullが1億超、code contributorが374人、うち86%がSolo.io外、参加組織が129超、merge PRが2,083件となった。移行後は月平均active contributorが2.0倍、外部PR openが2.5倍、外部PR mergeが2.7倍である。これは単なるstar増ではなく、保守権限・review能力を複数企業へ広げる中立ガバナンスの実効性を示す指標である。</p><p><strong>OTLP export control：</strong>agentgateway mainにbatch、queue、同時送信数、retryを設定できるexport制御が入った。既定はbatch 512 records／4MiB、queue 65,536 records／64MiB、concurrency 1で、queue超過分はdropされる。接続失敗、timeout、retry可能なOTLP応答を既定3回再送し、HTTP 408、429、502、503、504を既定対象とする。観測基盤障害時にgateway本体のmemoryと接続数が無制限に膨らむのを防ぐ設計点である。</p><p><strong>信頼境界の既定変更：</strong>agentgatewayがCA CSRと動的CA leaf certificateに使う楕円曲線の既定をP-256からP-384へ変更した。明示設定ならP-256も残る。新旧podで生成鍵の既定が変わるため、HSM／CA policy、証明書発行時間、CPU負荷、相互接続をupgrade試験に含める必要がある。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>extension client matrixへPaperclip、Cherry Studio、Docker Agent、Mastra、FastMCP、Microsoft Agent Framework、ToolHiveを追加し、Apps、Client Credentials、Skills、Tasks、Eventsの対応状況を整理した。仕様本文の変更ではなく実装interopの可視化である。</li><li><strong>AGENTS.md：</strong>公式repositoryに前回以降の変更なし。</li><li><strong>goose：</strong>OpenAI Responses系でreasoning item IDを保存・再送し、Azure FoundryでID欠落の旧sessionを再生してHTTP 400になる経路を回避した。Anthropic向けMCP tool変換ではdescriptionが無い場合にfield自体を省略する。既定Anthropic modelの更新もmainへ入ったが、最新正式版は1.62.0のままである。</li><li><strong>agentgateway：</strong>Chat CompletionsとAnthropic Messagesを共通IR経由で変換する大規模整理、Gemini／Vertex Interactionsのdetect、OTLP export control、P-384既定化をmainへ統合。最新正式版は1.8.1で、これらmain差分のrelease収録は未確認。</li><li><strong>A2A：</strong>仕様repositoryに重要な新規commit／releaseなし。</li><li><strong>Agent Router：</strong>rollout中に古いextproc imageや一度失敗したextprocを持つEnvoy podを検出し、readyな新podが確保された後にstale podを置換する修正を統合した。main差分でありrelease収録は未確認。</li><li><strong>OpenSandbox：</strong>cgroup v1／v2からsandbox base quotaとworkload quotaのthrottled period／時間を取得し、CLIと各言語SDKへ公開した。counterはallocation開始後のbaseline相対値で、workload counterはcgroup v2かつquota有効時のみ利用できる。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要なrelease・仕様変更は確認できなかった。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF公式project一覧は引き続き10件で、Technical Committee、project proposals、working group proposalsに前回以降の新規加入・卒業・lifecycle変更はない。12月8日の公式記事は、agentgateway移管後に非Solo.io参加者の比率が63%から78%、識別できる外部組織が38から105へ増えたと報告した。12月9日にはTorontoでAgentic AI Nightが予定されている。</p><p><strong>分析：</strong>中立性はcharterの存在だけでは測れない。外部PRのopen数だけでなくmerge数、active maintainerの所属分散、release cadence、security responseを継続して見るべきである。今回の外部merge 2.7倍は強い正のシグナルだが、review権限やrelease署名者の分散までは同記事だけでは判断できない。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一は、AI gatewayがprotocol変換器から「負荷を持つ観測pipeline」へ変わったことだ。OTLPは障害時こそ滞留しやすく、batch size、queue上限、concurrency、retry budgetがdata planeのSLOを左右する。telemetryを失わないこととgatewayを守ることの優先順位を明示する必要がある。</p><p>第二は、CPU使用率だけではagent実行の遅延原因を説明できないという認識である。OpenSandboxのthrottled period／usecにより、CPU使用率が低くてもquotaで待たされた状態を識別できる。第三は安全なKubernetes rolloutで、Agent Routerは旧extprocを単に消すのではなく、新podのreadyを待って置換する。可用性とconfig freshnessを同時に満たす制御が標準的になりつつある。</p><p>第四はLLM APIの共通IR化である。provider間変換を個別pairで増やすのではなく、Chat Completions、Messages、Responsesを内部表現へ落とすことでtool call、reasoning、service tierなどの意味保持を試験しやすくする。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>OTLP collectorを停止・429・503・高遅延にし、queue depth、drop数、retry回数、gateway memory、request P99を同時に測る。観測障害が推論trafficへ波及しない上限を決める。</li><li>P-256既定の旧podとP-384既定の新podを混在させ、CA発行、SPIFFE identity、mTLS handshake、HSM対応、CPU costを比較する。暗黙の既定値に依存する構成は明示化する。</li><li>Agent Router rolloutで旧extproc image、CrashLoopしたextproc、ready replica不足を作り、新pod確保前に旧podが削除されないことと、最終的にstale podが残らないことを確認する。</li><li>OpenSandboxでは<code>cpu_used_pct</code>とbase／workloadの<code>nr_throttled</code>、<code>throttled_usec</code>を並べ、token throughputやtool latencyとの相関を取る。counter resetをsandbox再作成と誤認しない。</li><li>gooseでAzure Foundryの新sessionと旧sessionを再生し、reasoning IDあり／なしの挙動を確認する。descriptionなしMCP toolがAnthropicで受理されることもinterop testへ加える。</li><li>MCP extension matrixはcheck markだけを採用根拠にせず、利用するApps／Tasks／Eventsのdelivery modeを実機で確認する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>agentgatewayのOTLP export control、共通IR、P-384既定が次回releaseへ収録される時期とupgrade note。</li><li>OTLP queue overflow時のdrop metric、retry storm抑制、collectorとのbackpressure実測。</li><li>Agent Routerのstale extproc修正のrelease化と、大規模rolloutでのpod churn。</li><li>OpenSandbox throttling counterのrelease収録、Prometheus／OTel連携、cgroup v1／v2の意味差。</li><li>agentgatewayの中立化指標について、maintainer／reviewer／release署名権限の組織分散。</li><li>MCP extension matrix追加clientのTasks／Events相互運用、A2A・AGENTS.mdの静穏状態。</li><li>AAIF Technical Committee、Working Groups、project proposals、新規project／卒業、security・certification更新。</li></ul>"
+      }
     ],
-    [
-      "agentgateway: xDS keepalives and max connection age",
-      "https://github.com/agentgateway/agentgateway/commit/5264bcfc4d2a442489cca9eda685fe7907f70306"
-    ],
-    [
-      "Agent Router: apply forward proxy to merged clusters",
-      "https://github.com/theagentrouter/agent-router/commit/6bfd8e7fb6f8cb0aed088c6efd2020e70372d98f"
-    ],
-    [
-      "goose: avoid reloading ancestor hints",
-      "https://github.com/aaif-goose/goose/commit/a4a4edd92e170979f97617ec5fcad3357d74b2a4"
-    ],
-    [
-      "OpenSandbox: avoid locked synchronous directory walks",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/59665aacb73cf95969f21d891232b78baa43fd15"
-    ],
-    [
-      "OpenSandbox: report invalid policy and volume input clearly",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/39feae1a58b0b3d197a3e0ea942748d5219e032c"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Working Group Proposals",
-      "https://github.com/aaif/working-group-proposals"
-    ],
-    [
-      "AAIF Events",
-      "https://aaif.io/events?tab=community"
-    ],
-    [
-      "AAIF News",
-      "https://aaif.io/news"
+    "sources": [
+      [
+        "AAIF: Six months in the AAIF — agentgateway's community takes off",
+        "https://aaif.io/blog/six-months-in-the-aaif-agentgateway-s-community-takes-off"
+      ],
+      [
+        "MCP: add seven clients to the extension matrix",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/8ac6f19d8ba53dde4860021ab9e7f3e1187f120f"
+      ],
+      [
+        "goose: preserve reasoning item ID in Responses replay",
+        "https://github.com/aaif-goose/goose/commit/f49f860f4be727bec73925dd2609510da8bdeae0"
+      ],
+      [
+        "goose: omit absent MCP tool description for Anthropic",
+        "https://github.com/aaif-goose/goose/commit/45322b404a2f017c3d78139f672975684fe19b4f"
+      ],
+      [
+        "agentgateway: Chat Completions and Messages IR",
+        "https://github.com/agentgateway/agentgateway/commit/bfcb7f63ab8a4d6e6fb55c64633df8e536ee0df2"
+      ],
+      [
+        "agentgateway: OTLP export controls",
+        "https://github.com/agentgateway/agentgateway/commit/9dcde506a0cee4e442669001ff6ca34a7ec1971e"
+      ],
+      [
+        "agentgateway: default generated certificates to P-384",
+        "https://github.com/agentgateway/agentgateway/commit/15c85f548efee180aff4bb783fe3249a72f385c1"
+      ],
+      [
+        "Agent Router: replace pods with stale extproc during rollout",
+        "https://github.com/theagentrouter/agent-router/commit/fe8c06f568ddefbd67885bb3f24b0054331f3ee0"
+      ],
+      [
+        "OpenSandbox: expose CPU throttling counters per cgroup level",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/edaf48d595a4b6f3f07aff639f5630cbbe7e3d8e"
+      ],
+      [
+        "AAIF Projects",
+        "https://aaif.io/projects"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Working Group Proposals",
+        "https://github.com/aaif/working-group-proposals"
+      ],
+      [
+        "AAIF Events",
+        "https://aaif.io/events?tab=community"
+      ],
+      [
+        "agentgateway Releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "goose Releases",
+        "https://github.com/aaif-goose/goose/releases"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-07",
-  "level": "HIGH",
-  "tags": [
-    "Security",
-    "Operations",
-    "MCP",
-    "A2A"
-  ],
-  "title": "OpenSandbox RC2、隔離・snapshot・認証境界を統合",
-  "summary": "1.3.1-rc.2がscan quarantineと差分snapshotを収録。空token一致の認証迂回もmainで修正された。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1-rc.2が12月6日に公開された。rc.1を基準に、Fast Sandboxの差分memory snapshot、scan detection／quarantine、Classic EgressのCA・deny処理、execdのresource samplingとstreaming memory、pool cleanup境界をまとめて検証可能なimageへ収録した。公開後のmainでは、secure-access tokenの期待値とrequest値がともに空の場合に一致扱いとなるingress不具合も修正された。</p><p><strong>分析：</strong>本日の焦点は、新機能の追加よりも「隔離・snapshot・認証・cleanupの各境界を同じrelease候補で試験できる」ことにある。空tokenの一致、pause時のtrace欠落、interrupt後のidle回収など、低頻度でもAgent実行を誤公開・誤削除する問題が連続して閉じられたためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>OpenSandbox 1.3.1-rc.2：</strong>OverlayBDの非RootfsOnly復元でFirecracker dirty-page trackingを既定化し、最初のsnapshot／pauseをDiff dumpとlayered upperで扱う。live bare-metalのpause ACKは2,165msから1,168msへ約46%短縮したとrelease notesに記載された。Full dumpでもzero pageをskipする。pause／resume reconcilerへW3C traceを伝播し、非同期処理を一つのwaterfallとして追跡できる。</p><p><strong>egressとscanの境界：</strong>管理者所有の<code>[egress.scan_detection]</code>を収録し、detect／quarantine、canary、fanout閾値、webhookをtenant envから分離した。Classic Egressはverified private CA snapshotからtrustを構成し、workload-visibleなexport pathを再度開かない。さらに現行deny ruleを持ち越しDNS grantより先に評価する。</p><p><strong>release後mainのingress修正：</strong><code>secureAccessToken</code>が空白だけの場合を保護有効とみなさず、constant-time比較でも空文字同士を成功させない。secure endpointで期待tokenが空のとき、空headerを送って通過する経路を閉じた。この修正はrc.2公開後のcommitであり、rc.2収録済みとは扱わない。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>公式extension client matrixでfast-agentのTasks対応が確認済みになった。v0.10.79以降でtask-backed <code>tools/call</code>、<code>tasks/get</code> polling、<code>input_required</code>への<code>tasks/update</code>、cancel、notificationを実装する。検証はsourceとintegration testの確認で、報告者自身のserver実行ではない点も明記されている。</li><li><strong>AGENTS.md／goose：</strong>前回以降の重要commit／releaseなし。gooseの最新正式差分は12月4日の1.62.0のまま。</li><li><strong>agentgateway／A2A／Agent Router：</strong>重要な新規commit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.2を公開。公開後mainでは空secure-access token拒否、短いRFC3339 fractional secondsを含むrenew intent解析、interrupt／timeoutしたisolated runをsession activityとして数える修正を追加した。後者は実行直後にidle GCされる競合を防ぐ。</li><li><strong>OpenEnv：</strong>Harbor <code>build-images</code>がHugging Face Container Registry <code>cr.hf.co</code>へ対応。repository自動作成、public／private選択、HF token利用、digest pin、public pull検証を一つのflowへ接続した。token isolation、expiry、retry、resumeのtestも追加されたが、現時点ではmain差分でありrelease収録は未確認。</li><li><strong>Agent Skills／Open Responses：</strong>重要差分なし。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、公式newsでは、前回以降の新規project加入・卒業、lifecycle、認定変更を確認できなかった。公開project tableは10件のままである。12月7日にはSecurity &amp; Privacy WGでBest Practices GuideとChecklistのmeeting、Observability &amp; Traceability WGでLLM Primitives &amp; Protocols Focus Groupのsyncが予定されている。</p><p><strong>分析：</strong>標準化上の実質差分はMCP Tasksの実装matrix更新である。仕様が存在するだけでなく、polling、input_required、cancel、notificationまでをclientごとに追跡するmatrixは、長時間Agent処理のinterop test対象を具体化する。ただしsource reviewと実動確認を区別する注記は、採用判断でも保持すべきである。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>snapshotは単なる保存機能から、停止時間・memory増分・trace連続性を同時に管理する制御面へ進んでいる。Diff memory dump、sparse zero-page skip、短backoff、W3C traceを組み合わせることで、pause latencyとstorage増分と障害箇所を同じ試験で評価できる。</p><p>もう一つは、空値や短縮表現を「無効」ではなく意図しない成功へ変換しない設計である。空token同士の一致、Go RFC3339Nanoの1〜5桁fractionをPythonが読めない問題、interruptされたrunをactivityとして記録しない問題はいずれも、境界値が状態機械を誤遷移させる例である。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>rc.1とrc.2で同一Fast Sandbox workloadをpause／resumeし、ACK P50／P99、memory snapshot logical／allocated bytes、traceの親子関係を比較する。</li><li>scan detectionはdetectから開始し、sampler停止、metadata canary、port／IP fanout、quarantine後のIPv4／IPv6遮断を別々に試験する。</li><li>Classic Egressのcustom CA mount利用者は、private snapshot要件と64KiB／PEM validationをupgrade前に確認する。</li><li>secure endpointへheaderなし、空header、空白header、前後空白付き正常tokenを送り、期待する401／成功境界を固定する。</li><li>isolated runをidle timeout直後にcancelし、sessionが次のGCで消えず、次runのoutputへ割込み状態を持ち越さないことを確認する。</li><li>OpenEnvではHF tokenが対象host以外へ送信されないこと、repository visibility、anonymous pull、digest pin、失敗後resumeをCIで検証する。</li><li>MCP Tasksは<code>input_required</code>、cancel、poll cursor、notification重複をclient間interop testへ含める。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>OpenSandbox 1.3.1 stableの公開時期とSDK／CLI package、rc.2のupgrade互換性。</li><li>空secure-access token修正、renew intent、interrupt後idle修正が次のRC／stableへ収録される時期。</li><li>Fast Sandbox Diff snapshotの長時間運用でのlayer回収、fallback、warmImages prewarming。</li><li>scan quarantineのfalse positive、NFLOG sampler障害、pause／resume 409を扱うorchestrator挙動。</li><li>OpenEnv <code>cr.hf.co</code>対応の正式releaseとprivate repository認証のinterop。</li><li>fast-agent Tasksの実server相互運用結果と、他clientのTasks対応拡大。</li><li>AAIF WG meetingからguide、checklist、trace標準案などの公開成果物が出るか。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "OpenSandbox 1.3.1-rc.2 release",
-      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.2"
+  },
+  {
+    "date": "2026-12-08",
+    "level": "HIGH",
+    "tags": [
+      "MCP",
+      "Security",
+      "Operations",
+      "A2A"
     ],
-    [
-      "OpenSandbox: reject empty secure-access token matches",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/b89905a80cb9f63d6494ad7f097e5454ffaf8562"
+    "title": "Token交換とMCP cache、Gatewayの信頼境界を拡張",
+    "summary": "agentgatewayがRFC 8693委譲とidentity-aware list cacheを実装。共有・失効・迂回の境界が焦点となった。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>agentgatewayのmainに、Substrate policyが指定するRFC 8693 token exchange、MCPのlist応答cache、xDS serverのkeepalive／最大接続時間が統合された。Agent RouterではMergeBackends利用時にGatewayConfigのforward proxyが適用されず、providerへ直接到達していた経路が修正された。</p><p><strong>分析：</strong>本日の共通点は、Gatewayが「通信を中継する」だけでなく、credential委譲、能力一覧の共有範囲、制御面接続の寿命、外向きproxyの強制までを信頼境界として持ち始めたことにある。設定ミスが資格情報の過剰共有やegress迂回へ直結する変更であり、正式release前でもPoC対象にすべきためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>RFC 8693 token exchange：</strong>agentgatewayはactor JWTをsubject tokenとして、audience、scope、resource、requested token type、同名の追加parameterを含む交換要求を扱う。cache keyにはtoken endpointと交換条件を含め、同じactorでも宛先や権限条件が異なるtokenを取り違えない。policy指定endpointはdynamic outbound pathを通し、SSRF保護とcallout proxyを維持する。一方、token endpointのTLS trustはactorの接続先backendと分離し、system rootsを使う。</p><p><strong>MCP list cache：</strong><code>tools/list</code>、<code>prompts/list</code>、<code>resources/list</code>、template、skillsのpageをmethod・cursor・target単位でcacheする。serverがpublicかつ正の<code>ttlMs</code>を示す場合は共有し、それ以外はoperatorが<code>listCache</code>を設定した場合だけ保存する。共有keyには検証済み<code>jwt.sub</code>などを使う設計で、client-controlled headerを使うと他利用者の一覧を読める危険が明記された。<code>list_changed</code>通知で失効し、<code>input_required</code>結果はcacheしない。</p><p><strong>egress迂回の修正：</strong>Agent Routerはmerged clusterでもsnapshotのGatewayからforward proxyを解決し、TLS socketとupstream filterを保ったままproxyで包む。Gateway／GatewayConfigを解決できない場合はtranslationを失敗させ、設定済みproxyを黙って外す経路を閉じた。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>仕様repositoryに前回以降の重要commit／releaseなし。今回の実質差分は実装側のlist cacheである。</li><li><strong>AGENTS.md：</strong>公式repositoryに変更なし。</li><li><strong>goose：</strong>親directoryの<code>.goosehints</code>／<code>AGENTS.md</code>をsibling subdirectoryごとに再読込していた問題を修正し、canonical path単位で一度だけ注入する。global hintが作業directory内にある場合の重複も防ぐ。正式版は1.62.0のまま。</li><li><strong>agentgateway：</strong>token exchange、MCP list cache、xDS keepaliveをmainへ統合。xDSは読まなくなったclientがpush slotを占有し続ける問題へ、30秒keepalive、10秒timeout、30分最大接続時間と10秒graceを既定値として導入した。</li><li><strong>A2A：</strong>仕様repositoryに重要差分なし。</li><li><strong>Agent Router：</strong>MergeBackendsでforward proxyを必ず適用する修正を統合。main差分でありrelease収録は未確認。</li><li><strong>OpenSandbox：</strong>execdのUpperManager lock中に同期directory walk／RemoveAllを行わないよう変更し、deep treeでのFD上限とcleanup quotaを補強。CLIでは不正なnetwork policy／volume JSONのfile、field、indexを明示するよう改善した。新releaseはなし。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>重要な新規機能・releaseは確認できなかった。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposals、公式newsでは、前回以降の新規project、卒業、lifecycle、認定変更を確認できなかった。公開情報は引き続き10 hosted projectsを示す。12月8日にはオンラインのAAIF Member Showcaseが予定されている。</p><p><strong>分析：</strong>仕様governanceの変更は静穏だが、実装はRFC 8693のdelegationとMCPのcache hintを運用契約へ落とし始めた。標準準拠だけでなく、cache keyに誰のidentityを使うか、token endpointとresource backendのtrust storeを分けるかが相互運用性とsecurityを左右する。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一の傾向は、短期credentialをrequest時に交換するdelegationである。長寿命secretをagentへ渡さずに済む一方、actor、audience、resource、scope、endpointの全組合せがcache identityになる。どれかを省くと権限の強いtokenを別経路へ再利用する危険がある。</p><p>第二は、MCP discoveryをdata planeの性能問題として扱う流れである。list cacheは多数のagentから同じserverへ届く列挙負荷を下げるが、tool一覧そのものが認可結果なら、共有keyと失効通知がauthorization boundaryになる。第三はfail-closed egressで、merged clusterや制御面接続の例外経路にもproxyと寿命を一貫適用する方向である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>同一actor JWTでaudience、resource、scope、token endpointを一項目ずつ変え、交換tokenが誤ってcache共有されないことを確認する。</li><li>token endpointをloopback、link-local、private CIDR、外部FQDNへ向け、SSRF policyとcallout proxyの結果を記録する。企業CAを使う場合はbackend CAと交換endpointのtrustが別である点を明示する。</li><li>MCP list cacheを<code>jwt.sub</code>、tenant ID、全体共有で比較し、別利用者のtool／resourceが混入しないことを検証する。header値だけをkeyにする構成は採用しない。</li><li><code>list_changed</code>、TTL満了、cursor違い、private response、<code>input_required</code>で期待どおりmiss／失効するか測る。</li><li>MergeBackendsでproxy障害、GatewayConfig欠落、非AI routeとのcluster共有を試し、direct egressへfallbackしないことを確認する。</li><li>xDS clientをread停止・network partitionさせ、push slot解放とproxy再接続時間を観測する。</li><li>gooseでsibling directoryを横断し、親AGENTS.mdが二重注入されず、子directory固有指示だけが追加されることをsession logで確認する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>agentgatewayのtoken exchange、MCP list cache、xDS寿命管理が次回releaseへ収録される時期とupgrade note。</li><li>MCP list cache hintのserver／client実装拡大、identity keyの推奨profile、<code>list_changed</code>欠落時の整合性。</li><li>token exchange endpointへprivate CAを使う場合のtrust設定と、backend trustとの分離方針。</li><li>Agent Routerのmerged cluster修正のrelease化と、非AI route共有時のstatus condition追加。</li><li>gooseのhint重複修正が次版へ入る時期と、AGENTS.md階層規則のinterop。</li><li>AAIF Member Showcase後の資料、録画、project／working groupへの具体的な提案。</li><li>MCP、A2A、AGENTS.md、OpenEnv、Agent Skills、Open Responsesの静穏状態を継続監視する。</li></ul>"
+      }
     ],
-    [
-      "OpenSandbox: parse renew intents with short fractional seconds",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/23bb9cdda68be1f4810855ff4d265795665b0e3c"
-    ],
-    [
-      "OpenSandbox: count interrupted isolated run as activity",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/7eda3de9324a6242129c6e15a3f2d168816c06dc"
-    ],
-    [
-      "OpenEnv: add cr.hf.co support to Harbor build-images",
-      "https://github.com/openenv/OpenEnv/commit/8b0cae78f24d3a5932b898f821aa34c4391a36c6"
-    ],
-    [
-      "MCP: mark Tasks support for fast-agent",
-      "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/1df64b25288f208a4a5f82558f968197053e2cf2"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Security & Privacy Working Group",
-      "https://aaif.io/working-groups/security-privacy"
-    ],
-    [
-      "AAIF Observability & Traceability Working Group",
-      "https://aaif.io/working-groups/observability-traceability"
-    ],
-    [
-      "AAIF News",
-      "https://aaif.io/news"
+    "sources": [
+      [
+        "agentgateway: support Substrate token exchange credentials",
+        "https://github.com/agentgateway/agentgateway/commit/722c4f1bcab2b4d577b3f0ffd15a9b677ed063cc"
+      ],
+      [
+        "agentgateway: cache upstream MCP list responses",
+        "https://github.com/agentgateway/agentgateway/commit/72fd3d2809d2243d5c351eec5c34a8e8eb3808d3"
+      ],
+      [
+        "agentgateway: xDS keepalives and max connection age",
+        "https://github.com/agentgateway/agentgateway/commit/5264bcfc4d2a442489cca9eda685fe7907f70306"
+      ],
+      [
+        "Agent Router: apply forward proxy to merged clusters",
+        "https://github.com/theagentrouter/agent-router/commit/6bfd8e7fb6f8cb0aed088c6efd2020e70372d98f"
+      ],
+      [
+        "goose: avoid reloading ancestor hints",
+        "https://github.com/aaif-goose/goose/commit/a4a4edd92e170979f97617ec5fcad3357d74b2a4"
+      ],
+      [
+        "OpenSandbox: avoid locked synchronous directory walks",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/59665aacb73cf95969f21d891232b78baa43fd15"
+      ],
+      [
+        "OpenSandbox: report invalid policy and volume input clearly",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/39feae1a58b0b3d197a3e0ea942748d5219e032c"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Working Group Proposals",
+        "https://github.com/aaif/working-group-proposals"
+      ],
+      [
+        "AAIF Events",
+        "https://aaif.io/events?tab=community"
+      ],
+      [
+        "AAIF News",
+        "https://aaif.io/news"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-06",
-  "level": "HIGH",
-  "tags": [
-    "Security",
-    "Operations",
-    "MCP",
-    "A2A"
-  ],
-  "title": "動的mTLSとscan quarantine、Agent運用境界を強化",
-  "summary": "agentgatewayがegress client証明書を実装。OpenSandboxはscan隔離とpool再利用をfail closed化した。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>agentgatewayは、認可済みegress requestへ動的client証明書を選択・付与する実装をmainへ統合した。証明書の期限、CA leaf、clientAuth用途、鍵の整合を検証し、証明書fingerprintを接続poolの同一性へ含める。OpenSandboxは、blocked TCP／UDP sampleからscanを検知し、必要時にsidecar quarantineへ移す管理者制御を統合した。</p><p><strong>分析：</strong>agent runtimeの境界が「送信先を許可する」だけでなく、「どのagent identityで接続したか」「異常な探索をどう封じるか」「cleanup完了前に実行資源を再利用しないか」まで一つの運用契約へ広がっている。誤ったcredential共有やforensic破壊を防ぐ変更が重なったため、本日はHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>agentgatewayのegress client certificate：</strong>Substrate egress policyからclient certificate sourceを選び、取得またはmintした証明書をupstream TLSへ適用する。期限切れ・未発効、CA証明書、clientAuthを許可しないEKU、不正な鍵pairを拒否する。証明書chainのfingerprintをTLS設定のhash／等価比較へ含め、異なるidentityのrequestが同じpool connectionへ合流しないようにした。無効証明書は短いTTLでcacheし、失効・更新の再試行余地も残す。</p><p><strong>OpenSandbox scan admission：</strong>scan検知は既定offで、detect／quarantineを管理者が設定する。tenant requestはsamplingや閾値を上書きできない。Kubernetes／Dockerは最終workload構成を検証し、scan有効時は専用network namespaceを要求する。quarantineではprivileged、NET_ADMIN、NET_RAW、SYS_ADMIN、共有PID namespaceを拒否し、Fast Sandboxもscan有効creationを拒否する。古いegress imageが設定を黙って無視しないよう、mode別readiness endpointを使う。</p><p><strong>pool recycleをcleanup完了まで保留：</strong>OpenSandbox controllerはlive APIをuncached readerで再確認し、task-cleanup finalizer中のBatchSandbox podを再利用しない。削除中は全podを保留し、通常時も明示release済みだけを対象にする。API read errorや壊れたallocation metadataではfail closedし、stale informer cacheや同名sandbox再作成による取り違えを抑える。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>前回記事以降、仕様repositoryの重要な新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md／goose：</strong>重要な新規commit／releaseなし。</li><li><strong>agentgateway：</strong>egress client certificateを実装。証明書identityごとにconnection poolを分離し、証明書の有効性・用途・鍵pairを検証する。UIのmodel名重複に関する案内改善など小規模修正も入ったが、運用上の主差分はmTLSである。</li><li><strong>A2A／Agent Router：</strong>仕様・実装の重要差分は確認できなかった。</li><li><strong>OpenSandbox：</strong>scan detection／quarantineのserver admissionを統合。加えて、isolated overlay検索結果がworkspaceへ誤routeされ、別mountだけにあるfileが欠落したり同名fileのmetadataを誤る問題を修正した。task-cleanup中のpool recycle保留も統合した。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要差分は確認できなかった。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF公式news、Technical Committee、project proposals、Security &amp; Privacy WGでは、前回以降の新規project加入・卒業、仕様governance、認定変更を確認できなかった。AAIFの公開情報は引き続き10 hosted projectsを示す。12月8日にはMember Showcaseが予定され、Agent Name Serviceによるoffline identity検証と、Kubernetes上のA2A運用が扱われる。</p><p><strong>分析：</strong>本日の変更は標準文書ではなく実装側のidentity境界を前進させた。mTLS証明書をroute認可のeffectとして選び、connection reuseまでidentity-awareにする設計は、A2AやMCPのtransportを企業間で運用する際の「認可判断と暗号学的主体を一致させる」具体例になる。なおAgent Name ServiceはLinux Foundation projectだが、現時点でAAIF hosted projectとしては数えない。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>第一の傾向は、credentialをheader注入からconnection identityへ拡張することだ。mTLSではrequest単位のpolicyだけでなく、connection pool key、証明書rotation、cache TTL、audit fingerprintが必要になる。poolがidentityを跨げば正しい証明書選択でも境界は破れるため、hash／等価比較まで含む今回の実装が重要である。</p><p>第二は、異常検知を観測だけで終わらせずadmissionとcontainmentへ接続する流れである。OpenSandboxはblocked packet sampleを用い、operator設定をtenantから分離し、quarantineに必要なcapability制約をcreation時に検証する。同時にcleanup finalizerをpool再利用のgateへ使い、検知後の証跡やtask終了処理が競合で破壊される可能性を減らした。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>2つのagent identityから同一upstreamへ連続接続し、TLS session／HTTP connectionが証明書fingerprintを跨いで再利用されないことをpacket captureとserver logで確認する。</li><li>期限切れ、未発効、CA leaf、serverAuthのみ、鍵不一致の証明書を投入し、接続前に拒否され、短TTL後に正常証明書へ回復できるか試す。</li><li>OpenSandboxはまずdetectでcanary CIDR／port、fanout閾値のfalse positiveを測る。sampler downを別alertにし、counter telemetryだけで検知継続したと誤認しない。</li><li>quarantine後もforensic APIと通知経路だけが残り、workloadの既存／新規IPv4・IPv6 sessionが遮断されるか確認する。</li><li>task-cleanup中にcontroller cache遅延、pod release、sandbox force delete／同名再作成を競合させ、podが早期recycleされないことを検証する。</li><li>isolated overlay内だけにあるfileとworkspace同名fileを検索し、pathとmetadataが正しいmountへrouteされるか回帰試験する。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>agentgatewayの動的client certificateが次回releaseへ収録される時期、証明書rotation時のpool drainとtelemetry。</li><li>Substrate固有実装から、一般的なGateway API／A2A／MCP egress policyへclient identity選択が展開されるか。</li><li>OpenSandbox scan detectionのlive Kubernetes／Docker統合試験、quarantineのfalse positive、NFLOG sampler障害時の運用手順。</li><li>scan-enabled imageとserver設定のversion skew、Fast Sandbox／BatchSandboxとの互換制約。</li><li>pool recycle fixのe2e検証と、cleanup finalizerが長時間残る場合のcapacity圧迫。</li><li>MCP、A2A、AGENTS.md、goose、Agent Router、OpenEnv、Agent Skills、Open Responses、AAIF governanceは本日実質変更が少なく、継続監視する。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "agentgateway: Egress Client Certificate Implementation",
-      "https://github.com/agentgateway/agentgateway/commit/1511b6f9e7a675799294dd402b994615fcd2c53b"
+  },
+  {
+    "date": "2026-12-07",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
     ],
-    [
-      "OpenSandbox: govern sidecar scan configuration and privileges",
-      "https://github.com/opensandbox-group/OpenSandbox/pull/3312"
+    "title": "OpenSandbox RC2、隔離・snapshot・認証境界を統合",
+    "summary": "1.3.1-rc.2がscan quarantineと差分snapshotを収録。空token一致の認証迂回もmainで修正された。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1-rc.2が12月6日に公開された。rc.1を基準に、Fast Sandboxの差分memory snapshot、scan detection／quarantine、Classic EgressのCA・deny処理、execdのresource samplingとstreaming memory、pool cleanup境界をまとめて検証可能なimageへ収録した。公開後のmainでは、secure-access tokenの期待値とrequest値がともに空の場合に一致扱いとなるingress不具合も修正された。</p><p><strong>分析：</strong>本日の焦点は、新機能の追加よりも「隔離・snapshot・認証・cleanupの各境界を同じrelease候補で試験できる」ことにある。空tokenの一致、pause時のtrace欠落、interrupt後のidle回収など、低頻度でもAgent実行を誤公開・誤削除する問題が連続して閉じられたためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox 1.3.1-rc.2：</strong>OverlayBDの非RootfsOnly復元でFirecracker dirty-page trackingを既定化し、最初のsnapshot／pauseをDiff dumpとlayered upperで扱う。live bare-metalのpause ACKは2,165msから1,168msへ約46%短縮したとrelease notesに記載された。Full dumpでもzero pageをskipする。pause／resume reconcilerへW3C traceを伝播し、非同期処理を一つのwaterfallとして追跡できる。</p><p><strong>egressとscanの境界：</strong>管理者所有の<code>[egress.scan_detection]</code>を収録し、detect／quarantine、canary、fanout閾値、webhookをtenant envから分離した。Classic Egressはverified private CA snapshotからtrustを構成し、workload-visibleなexport pathを再度開かない。さらに現行deny ruleを持ち越しDNS grantより先に評価する。</p><p><strong>release後mainのingress修正：</strong><code>secureAccessToken</code>が空白だけの場合を保護有効とみなさず、constant-time比較でも空文字同士を成功させない。secure endpointで期待tokenが空のとき、空headerを送って通過する経路を閉じた。この修正はrc.2公開後のcommitであり、rc.2収録済みとは扱わない。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>公式extension client matrixでfast-agentのTasks対応が確認済みになった。v0.10.79以降でtask-backed <code>tools/call</code>、<code>tasks/get</code> polling、<code>input_required</code>への<code>tasks/update</code>、cancel、notificationを実装する。検証はsourceとintegration testの確認で、報告者自身のserver実行ではない点も明記されている。</li><li><strong>AGENTS.md／goose：</strong>前回以降の重要commit／releaseなし。gooseの最新正式差分は12月4日の1.62.0のまま。</li><li><strong>agentgateway／A2A／Agent Router：</strong>重要な新規commit／releaseは確認できなかった。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.2を公開。公開後mainでは空secure-access token拒否、短いRFC3339 fractional secondsを含むrenew intent解析、interrupt／timeoutしたisolated runをsession activityとして数える修正を追加した。後者は実行直後にidle GCされる競合を防ぐ。</li><li><strong>OpenEnv：</strong>Harbor <code>build-images</code>がHugging Face Container Registry <code>cr.hf.co</code>へ対応。repository自動作成、public／private選択、HF token利用、digest pin、public pull検証を一つのflowへ接続した。token isolation、expiry、retry、resumeのtestも追加されたが、現時点ではmain差分でありrelease収録は未確認。</li><li><strong>Agent Skills／Open Responses：</strong>重要差分なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、公式newsでは、前回以降の新規project加入・卒業、lifecycle、認定変更を確認できなかった。公開project tableは10件のままである。12月7日にはSecurity &amp; Privacy WGでBest Practices GuideとChecklistのmeeting、Observability &amp; Traceability WGでLLM Primitives &amp; Protocols Focus Groupのsyncが予定されている。</p><p><strong>分析：</strong>標準化上の実質差分はMCP Tasksの実装matrix更新である。仕様が存在するだけでなく、polling、input_required、cancel、notificationまでをclientごとに追跡するmatrixは、長時間Agent処理のinterop test対象を具体化する。ただしsource reviewと実動確認を区別する注記は、採用判断でも保持すべきである。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>snapshotは単なる保存機能から、停止時間・memory増分・trace連続性を同時に管理する制御面へ進んでいる。Diff memory dump、sparse zero-page skip、短backoff、W3C traceを組み合わせることで、pause latencyとstorage増分と障害箇所を同じ試験で評価できる。</p><p>もう一つは、空値や短縮表現を「無効」ではなく意図しない成功へ変換しない設計である。空token同士の一致、Go RFC3339Nanoの1〜5桁fractionをPythonが読めない問題、interruptされたrunをactivityとして記録しない問題はいずれも、境界値が状態機械を誤遷移させる例である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>rc.1とrc.2で同一Fast Sandbox workloadをpause／resumeし、ACK P50／P99、memory snapshot logical／allocated bytes、traceの親子関係を比較する。</li><li>scan detectionはdetectから開始し、sampler停止、metadata canary、port／IP fanout、quarantine後のIPv4／IPv6遮断を別々に試験する。</li><li>Classic Egressのcustom CA mount利用者は、private snapshot要件と64KiB／PEM validationをupgrade前に確認する。</li><li>secure endpointへheaderなし、空header、空白header、前後空白付き正常tokenを送り、期待する401／成功境界を固定する。</li><li>isolated runをidle timeout直後にcancelし、sessionが次のGCで消えず、次runのoutputへ割込み状態を持ち越さないことを確認する。</li><li>OpenEnvではHF tokenが対象host以外へ送信されないこと、repository visibility、anonymous pull、digest pin、失敗後resumeをCIで検証する。</li><li>MCP Tasksは<code>input_required</code>、cancel、poll cursor、notification重複をclient間interop testへ含める。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.1 stableの公開時期とSDK／CLI package、rc.2のupgrade互換性。</li><li>空secure-access token修正、renew intent、interrupt後idle修正が次のRC／stableへ収録される時期。</li><li>Fast Sandbox Diff snapshotの長時間運用でのlayer回収、fallback、warmImages prewarming。</li><li>scan quarantineのfalse positive、NFLOG sampler障害、pause／resume 409を扱うorchestrator挙動。</li><li>OpenEnv <code>cr.hf.co</code>対応の正式releaseとprivate repository認証のinterop。</li><li>fast-agent Tasksの実server相互運用結果と、他clientのTasks対応拡大。</li><li>AAIF WG meetingからguide、checklist、trace標準案などの公開成果物が出るか。</li></ul>"
+      }
     ],
-    [
-      "OpenSandbox: defer pool recycle while task-cleanup is pending",
-      "https://github.com/opensandbox-group/OpenSandbox/pull/3332"
-    ],
-    [
-      "OpenSandbox: rebase isolated search results from every non-base mount",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/82bb8988b3e6a785e8ae7262f97d565cccaf31ba"
-    ],
-    [
-      "AAIF News",
-      "https://aaif.io/news"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Project Proposals",
-      "https://github.com/aaif/project-proposals"
-    ],
-    [
-      "AAIF Security & Privacy Working Group",
-      "https://aaif.io/working-groups/security-privacy"
-    ],
-    [
-      "AAIF Events",
-      "https://aaif.io/events?tab=community"
-    ],
-    [
-      "Linux Foundation November 2026 Newsletter",
-      "https://www.linuxfoundation.org/blog/linux-foundation-newsletter-november-2026"
+    "sources": [
+      [
+        "OpenSandbox 1.3.1-rc.2 release",
+        "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.2"
+      ],
+      [
+        "OpenSandbox: reject empty secure-access token matches",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/b89905a80cb9f63d6494ad7f097e5454ffaf8562"
+      ],
+      [
+        "OpenSandbox: parse renew intents with short fractional seconds",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/23bb9cdda68be1f4810855ff4d265795665b0e3c"
+      ],
+      [
+        "OpenSandbox: count interrupted isolated run as activity",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/7eda3de9324a6242129c6e15a3f2d168816c06dc"
+      ],
+      [
+        "OpenEnv: add cr.hf.co support to Harbor build-images",
+        "https://github.com/openenv/OpenEnv/commit/8b0cae78f24d3a5932b898f821aa34c4391a36c6"
+      ],
+      [
+        "MCP: mark Tasks support for fast-agent",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/1df64b25288f208a4a5f82558f968197053e2cf2"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Security & Privacy Working Group",
+        "https://aaif.io/working-groups/security-privacy"
+      ],
+      [
+        "AAIF Observability & Traceability Working Group",
+        "https://aaif.io/working-groups/observability-traceability"
+      ],
+      [
+        "AAIF News",
+        "https://aaif.io/news"
+      ]
     ]
-  ]
-},
-{
-  "date": "2026-12-05",
-  "level": "HIGH",
-  "tags": [
-    "MCP",
-    "Operations",
-    "Security",
-    "A2A"
-  ],
-  "title": "OpenSandbox 1.3.1 RC、MCP失敗境界を運用契約へ",
-  "summary": "OpenSandboxが停止窓を1.7ms級へ短縮。agentgatewayはMCPの再試行・4xx・session消失を明示化した。",
-  "sections": [
-    {
-      "heading": "今日のシグナル",
-      "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1-rc.1が公開され、RootfsOnly snapshot取得時の4GiB dirty upperで、外部応答停止を従来約19.9秒から総vCPU pause約1.7msへ縮小した実測をrelease notesに掲載した。agentgatewayはMCP upstreamのtransport failureをretry可能なまま保持し、OpenAPI由来toolのHTTP 4xxを<code>isError: true</code>へ変換する修正を統合した。</p><p><strong>分析：</strong>Agent基盤の可用性評価が、機能の有無から「停止時間」「再試行可能性」「失敗分類」を測れる契約へ移っている。snapshot、session、tool callの途中障害が暗黙の成功や無限待機にならず、automationが次の行動を選べる更新が重なったためHIGHとした。</p>"
-    },
-    {
-      "heading": "重要ニュース",
-      "html": "<p><strong>OpenSandbox 1.3.1-rc.1：</strong>1.3.0を基準とする最初のpatch RCで、imageは公開する一方、SDK／CLI packageは1.3.1 stableまで保留される。主な差分はzero-stall RootfsOnly capture、W3C traceのserverからFirecracker・egressまでの伝播、壊れたegress policyのdefault-deny、scan検知とpersistent quarantine、body-digest credential exchange、ConfigMap tenant provider、native gRPC ingressである。4GiB writebackのpause-window flushは19.8秒から1.0ms、総pause約1.7msと報告された。</p><p><strong>agentgatewayがMCPの失敗意味を保存：</strong>transport failureを<code>SendError</code>へ平坦化した結果、route retry policyが発火しなかった問題を修正した。stateful sessionがpinしたendpointがserviceから消えた場合は404相当のunknown sessionとしてclientへ再確立を促す。OpenAPI toolではnull query値を送らず、400／401／404／429を成功結果に見せず<code>isError</code>へ反映する。</p><p><strong>Agent Routerが変換境界を補修：</strong>Geminiではtool resultと直後のuser messageを別turnへ分離し、新しいmodelでの400と旧modelでのprompt無視を防いだ。MergeBackends時の共有MCP proxy clusterも認識し、main route以外から同clusterへ到達する経路は500で拒否する。</p>"
-    },
-    {
-      "heading": "OSS別アップデート",
-      "html": "<ul><li><strong>MCP：</strong>仕様repositoryに前回以降の新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md／goose：</strong>重要な新規commit／releaseなし。</li><li><strong>agentgateway：</strong>MCP retry、unknown session、OpenAPI 4xxのerror化に加え、API key budgetをkey hashではなく安定IDへ紐付け、key再生成後も使用量を引き継ぐ移行を追加。Gemini streamingのthought signature保持、Bedrock Claudeのmodel別thinking変換、CEL key単位のin-flight制限、opt-in ML-KEM-1024も入った。</li><li><strong>A2A：</strong>Click依存更新のみで、protocol／SDK機能の実質差分はない。</li><li><strong>Agent Router：</strong>Gemini turn分離とMergeBackends対応を追加。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.1を公開。停止／pause中Docker sandboxへのproxyは即時409、egress policy body超過は拒否、snapshot restore時のresource継承をCLIで選択可能にした。execdはresource sampleを複数consumerで共有し、health成功前に初回metricを準備する。</li><li><strong>OpenEnv：</strong>Harbor build-image処理でDockerfile解析、OCI layer追加、task.toml更新を強化。releaseは前日の0.16.0から変化なし。</li><li><strong>Agent Skills／Open Responses：</strong>重要差分なし。</li></ul>"
-    },
-    {
-      "heading": "ガバナンスと標準化",
-      "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、Security &amp; Privacy WG、公式newsでは、前回以降の新規project加入・卒業、仕様governance、認定変更を確認できなかった。公開project一覧は引き続き10件である。12月4日のCoding Agents Lunch &amp; Learnはcalendar上で確認したが、新しい標準文書やrepository成果物には結び付いていない。</p><p><strong>分析：</strong>本日の標準化上の焦点は新規policyではなく、既存protocolのerror semanticsをgateway実装で揃えることにある。HTTP 4xx、transport error、unknown sessionを分ける実装は、MCP clientが再試行・session再作成・入力修正を機械的に選ぶ前提になる。</p>"
-    },
-    {
-      "heading": "技術トレンド",
-      "html": "<p><strong>分析：</strong>「同じrequestを再送すべきか」を型として保持する動きが強い。agentgatewayはtransport failureのretryable属性を失わず、endpoint消失はsession再作成へ誘導し、OpenAPI 4xxはtool failureとして返す。OpenSandboxもpaused／stopped状態をtimeoutではなく409で即答する。これらはLLMへ曖昧なtext errorを渡すのではなく、orchestratorが状態遷移を決められる失敗分類である。</p><p>もう一つは、長時間処理の停止窓を平均値ではなくworst-caseに近い実測で扱う流れである。snapshot pre-flush、共有resource sampler、初回metricのreadiness連動により、可用性と観測値の整合をrelease判定へ取り込める。</p>"
-    },
-    {
-      "heading": "Agentic Opsへの示唆",
-      "html": "<p>PoCでは次を確認したい。</p><ul><li>MCP upstreamの初回connectionを切断し、retry header付きで次attemptが成功するか。非冪等toolはretry対象から分離する。</li><li>stateful MCP endpointをserviceから除外し、404／unknown session後にclientが新sessionを開始するか。</li><li>OpenAPI toolへ400、401、404、429、空body、binary bodyを返し、すべて期待する<code>isError</code>とcontentを保持するか。</li><li>4GiB dirty upperのRootfsOnly snapshot中に<code>/ping</code>とcommandを連続実行し、pause P99、503件数、trace欠落を測る。</li><li>Gemini tool result直後にuser messageを続け、messageが別turnで保持されるか。streaming Responsesではthought signatureのround-tripも確認する。</li><li>API keyをrotationし、budget使用量が安定IDへ移行されるか。rolling upgrade中は旧replicaが一時的に追加枠を許可し得る既知制約も試験する。</li></ul>"
-    },
-    {
-      "heading": "要ウォッチ項目",
-      "html": "<ul><li>OpenSandbox 1.3.1 stableでのSDK／CLI package公開、RCの停止窓実測の再現性、upgrade互換性。</li><li>agentgatewayのMCP retry／OpenAPI error修正が次回releaseへ入る時期と非冪等requestの扱い。</li><li>Gemini thought signature修正のMessages streaming経路への拡張。</li><li>ML-KEM-1024のinterop、CPU負荷、fallback telemetry。</li><li>Agent Router MergeBackends修正のrelease収録と、共有clusterへのmain route以外からの到達監査。</li><li>MCP、A2A、AGENTS.md、goose、Agent Skills、Open Responses、AAIF governanceは本日実質変更が少なく、継続監視する。</li></ul>"
-    }
-  ],
-  "sources": [
-    [
-      "OpenSandbox 1.3.1-rc.1 release",
-      "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.1"
+  },
+  {
+    "date": "2026-12-06",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
     ],
-    [
-      "agentgateway: keep MCP transport failures retryable",
-      "https://github.com/agentgateway/agentgateway/commit/938af815b403a7300e704f1c1fe0503aa03274c9"
+    "title": "動的mTLSとscan quarantine、Agent運用境界を強化",
+    "summary": "agentgatewayがegress client証明書を実装。OpenSandboxはscan隔離とpool再利用をfail closed化した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>agentgatewayは、認可済みegress requestへ動的client証明書を選択・付与する実装をmainへ統合した。証明書の期限、CA leaf、clientAuth用途、鍵の整合を検証し、証明書fingerprintを接続poolの同一性へ含める。OpenSandboxは、blocked TCP／UDP sampleからscanを検知し、必要時にsidecar quarantineへ移す管理者制御を統合した。</p><p><strong>分析：</strong>agent runtimeの境界が「送信先を許可する」だけでなく、「どのagent identityで接続したか」「異常な探索をどう封じるか」「cleanup完了前に実行資源を再利用しないか」まで一つの運用契約へ広がっている。誤ったcredential共有やforensic破壊を防ぐ変更が重なったため、本日はHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>agentgatewayのegress client certificate：</strong>Substrate egress policyからclient certificate sourceを選び、取得またはmintした証明書をupstream TLSへ適用する。期限切れ・未発効、CA証明書、clientAuthを許可しないEKU、不正な鍵pairを拒否する。証明書chainのfingerprintをTLS設定のhash／等価比較へ含め、異なるidentityのrequestが同じpool connectionへ合流しないようにした。無効証明書は短いTTLでcacheし、失効・更新の再試行余地も残す。</p><p><strong>OpenSandbox scan admission：</strong>scan検知は既定offで、detect／quarantineを管理者が設定する。tenant requestはsamplingや閾値を上書きできない。Kubernetes／Dockerは最終workload構成を検証し、scan有効時は専用network namespaceを要求する。quarantineではprivileged、NET_ADMIN、NET_RAW、SYS_ADMIN、共有PID namespaceを拒否し、Fast Sandboxもscan有効creationを拒否する。古いegress imageが設定を黙って無視しないよう、mode別readiness endpointを使う。</p><p><strong>pool recycleをcleanup完了まで保留：</strong>OpenSandbox controllerはlive APIをuncached readerで再確認し、task-cleanup finalizer中のBatchSandbox podを再利用しない。削除中は全podを保留し、通常時も明示release済みだけを対象にする。API read errorや壊れたallocation metadataではfail closedし、stale informer cacheや同名sandbox再作成による取り違えを抑える。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>前回記事以降、仕様repositoryの重要な新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md／goose：</strong>重要な新規commit／releaseなし。</li><li><strong>agentgateway：</strong>egress client certificateを実装。証明書identityごとにconnection poolを分離し、証明書の有効性・用途・鍵pairを検証する。UIのmodel名重複に関する案内改善など小規模修正も入ったが、運用上の主差分はmTLSである。</li><li><strong>A2A／Agent Router：</strong>仕様・実装の重要差分は確認できなかった。</li><li><strong>OpenSandbox：</strong>scan detection／quarantineのserver admissionを統合。加えて、isolated overlay検索結果がworkspaceへ誤routeされ、別mountだけにあるfileが欠落したり同名fileのmetadataを誤る問題を修正した。task-cleanup中のpool recycle保留も統合した。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>前回以降の重要差分は確認できなかった。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF公式news、Technical Committee、project proposals、Security &amp; Privacy WGでは、前回以降の新規project加入・卒業、仕様governance、認定変更を確認できなかった。AAIFの公開情報は引き続き10 hosted projectsを示す。12月8日にはMember Showcaseが予定され、Agent Name Serviceによるoffline identity検証と、Kubernetes上のA2A運用が扱われる。</p><p><strong>分析：</strong>本日の変更は標準文書ではなく実装側のidentity境界を前進させた。mTLS証明書をroute認可のeffectとして選び、connection reuseまでidentity-awareにする設計は、A2AやMCPのtransportを企業間で運用する際の「認可判断と暗号学的主体を一致させる」具体例になる。なおAgent Name ServiceはLinux Foundation projectだが、現時点でAAIF hosted projectとしては数えない。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>第一の傾向は、credentialをheader注入からconnection identityへ拡張することだ。mTLSではrequest単位のpolicyだけでなく、connection pool key、証明書rotation、cache TTL、audit fingerprintが必要になる。poolがidentityを跨げば正しい証明書選択でも境界は破れるため、hash／等価比較まで含む今回の実装が重要である。</p><p>第二は、異常検知を観測だけで終わらせずadmissionとcontainmentへ接続する流れである。OpenSandboxはblocked packet sampleを用い、operator設定をtenantから分離し、quarantineに必要なcapability制約をcreation時に検証する。同時にcleanup finalizerをpool再利用のgateへ使い、検知後の証跡やtask終了処理が競合で破壊される可能性を減らした。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>2つのagent identityから同一upstreamへ連続接続し、TLS session／HTTP connectionが証明書fingerprintを跨いで再利用されないことをpacket captureとserver logで確認する。</li><li>期限切れ、未発効、CA leaf、serverAuthのみ、鍵不一致の証明書を投入し、接続前に拒否され、短TTL後に正常証明書へ回復できるか試す。</li><li>OpenSandboxはまずdetectでcanary CIDR／port、fanout閾値のfalse positiveを測る。sampler downを別alertにし、counter telemetryだけで検知継続したと誤認しない。</li><li>quarantine後もforensic APIと通知経路だけが残り、workloadの既存／新規IPv4・IPv6 sessionが遮断されるか確認する。</li><li>task-cleanup中にcontroller cache遅延、pod release、sandbox force delete／同名再作成を競合させ、podが早期recycleされないことを検証する。</li><li>isolated overlay内だけにあるfileとworkspace同名fileを検索し、pathとmetadataが正しいmountへrouteされるか回帰試験する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>agentgatewayの動的client certificateが次回releaseへ収録される時期、証明書rotation時のpool drainとtelemetry。</li><li>Substrate固有実装から、一般的なGateway API／A2A／MCP egress policyへclient identity選択が展開されるか。</li><li>OpenSandbox scan detectionのlive Kubernetes／Docker統合試験、quarantineのfalse positive、NFLOG sampler障害時の運用手順。</li><li>scan-enabled imageとserver設定のversion skew、Fast Sandbox／BatchSandboxとの互換制約。</li><li>pool recycle fixのe2e検証と、cleanup finalizerが長時間残る場合のcapacity圧迫。</li><li>MCP、A2A、AGENTS.md、goose、Agent Router、OpenEnv、Agent Skills、Open Responses、AAIF governanceは本日実質変更が少なく、継続監視する。</li></ul>"
+      }
     ],
-    [
-      "agentgateway: preserve OpenAPI query and client error semantics",
-      "https://github.com/agentgateway/agentgateway/commit/90e043c2782478ff4dedd6a042fa9670536bbe3c"
-    ],
-    [
-      "agentgateway: return 404 when pinned MCP endpoint leaves service",
-      "https://github.com/agentgateway/agentgateway/commit/c1178ce194a0f066cd617a7075089d0a9ee5d250"
-    ],
-    [
-      "agentgateway: avoid panic building SSE client",
-      "https://github.com/agentgateway/agentgateway/commit/46c15e238fb651e3659a7aed5ea31bd691f9e6a1"
-    ],
-    [
-      "agentgateway: preserve API key budget across rotation",
-      "https://github.com/agentgateway/agentgateway/commit/88d0e6e6576e40efac390ca091fc89db27688cbc"
-    ],
-    [
-      "agentgateway: preserve Gemini thought signatures in streams",
-      "https://github.com/agentgateway/agentgateway/commit/1204b31401a9fa7f5cd0ef219362ebced35cdf91"
-    ],
-    [
-      "agentgateway: translate Bedrock Claude thinking modes",
-      "https://github.com/agentgateway/agentgateway/commit/6dba98a096044073348fe380441ec903577f2c89"
-    ],
-    [
-      "agentgateway: opt-in ML-KEM-1024",
-      "https://github.com/agentgateway/agentgateway/commit/391cd3a13f9321f93a0bf5ef11445684ccff796f"
-    ],
-    [
-      "Agent Router: split Gemini tool results and following user message",
-      "https://github.com/theagentrouter/agent-router/commit/2631be5128ff02d58ebcd10c1beb0b4a273308ef"
-    ],
-    [
-      "Agent Router: recognize merged MCP proxy clusters",
-      "https://github.com/theagentrouter/agent-router/commit/2412c30ee029e3a8d72072b0cf6cb9b1745de11c"
-    ],
-    [
-      "OpenSandbox: share execd resource samples",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/37a218e4d29e3a63f9965f7c4cb2eabd8d44831a"
-    ],
-    [
-      "OpenSandbox: reject oversized egress policy bodies",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/f19fbceb463f3baa4a81e81113fdedeba1c4dea9"
-    ],
-    [
-      "OpenSandbox: inherit snapshot resources on restore",
-      "https://github.com/opensandbox-group/OpenSandbox/commit/0c4a174c31e11a510b4d13b53b22cbbf733cff1b"
-    ],
-    [
-      "OpenEnv: harden Harbor image building",
-      "https://github.com/openenv/OpenEnv/commit/c19f19e30fc12fda1bc00d098d893e3e806252c1"
-    ],
-    [
-      "A2A dependency update",
-      "https://github.com/a2aproject/A2A/commit/33e0c1a62d5d660673b98b73e6ec81ddd73e287d"
-    ],
-    [
-      "AAIF project list",
-      "https://github.com/aaif"
-    ],
-    [
-      "AAIF Technical Committee",
-      "https://github.com/aaif/technical-committee"
-    ],
-    [
-      "AAIF Security & Privacy Working Group",
-      "https://aaif.io/working-groups/security-privacy"
-    ],
-    [
-      "AAIF News",
-      "https://aaif.io/news"
+    "sources": [
+      [
+        "agentgateway: Egress Client Certificate Implementation",
+        "https://github.com/agentgateway/agentgateway/commit/1511b6f9e7a675799294dd402b994615fcd2c53b"
+      ],
+      [
+        "OpenSandbox: govern sidecar scan configuration and privileges",
+        "https://github.com/opensandbox-group/OpenSandbox/pull/3312"
+      ],
+      [
+        "OpenSandbox: defer pool recycle while task-cleanup is pending",
+        "https://github.com/opensandbox-group/OpenSandbox/pull/3332"
+      ],
+      [
+        "OpenSandbox: rebase isolated search results from every non-base mount",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/82bb8988b3e6a785e8ae7262f97d565cccaf31ba"
+      ],
+      [
+        "AAIF News",
+        "https://aaif.io/news"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Project Proposals",
+        "https://github.com/aaif/project-proposals"
+      ],
+      [
+        "AAIF Security & Privacy Working Group",
+        "https://aaif.io/working-groups/security-privacy"
+      ],
+      [
+        "AAIF Events",
+        "https://aaif.io/events?tab=community"
+      ],
+      [
+        "Linux Foundation November 2026 Newsletter",
+        "https://www.linuxfoundation.org/blog/linux-foundation-newsletter-november-2026"
+      ]
     ]
-  ]
-},
+  },
+  {
+    "date": "2026-12-05",
+    "level": "HIGH",
+    "tags": [
+      "MCP",
+      "Operations",
+      "Security",
+      "A2A"
+    ],
+    "title": "OpenSandbox 1.3.1 RC、MCP失敗境界を運用契約へ",
+    "summary": "OpenSandboxが停止窓を1.7ms級へ短縮。agentgatewayはMCPの再試行・4xx・session消失を明示化した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandbox 1.3.1-rc.1が公開され、RootfsOnly snapshot取得時の4GiB dirty upperで、外部応答停止を従来約19.9秒から総vCPU pause約1.7msへ縮小した実測をrelease notesに掲載した。agentgatewayはMCP upstreamのtransport failureをretry可能なまま保持し、OpenAPI由来toolのHTTP 4xxを<code>isError: true</code>へ変換する修正を統合した。</p><p><strong>分析：</strong>Agent基盤の可用性評価が、機能の有無から「停止時間」「再試行可能性」「失敗分類」を測れる契約へ移っている。snapshot、session、tool callの途中障害が暗黙の成功や無限待機にならず、automationが次の行動を選べる更新が重なったためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox 1.3.1-rc.1：</strong>1.3.0を基準とする最初のpatch RCで、imageは公開する一方、SDK／CLI packageは1.3.1 stableまで保留される。主な差分はzero-stall RootfsOnly capture、W3C traceのserverからFirecracker・egressまでの伝播、壊れたegress policyのdefault-deny、scan検知とpersistent quarantine、body-digest credential exchange、ConfigMap tenant provider、native gRPC ingressである。4GiB writebackのpause-window flushは19.8秒から1.0ms、総pause約1.7msと報告された。</p><p><strong>agentgatewayがMCPの失敗意味を保存：</strong>transport failureを<code>SendError</code>へ平坦化した結果、route retry policyが発火しなかった問題を修正した。stateful sessionがpinしたendpointがserviceから消えた場合は404相当のunknown sessionとしてclientへ再確立を促す。OpenAPI toolではnull query値を送らず、400／401／404／429を成功結果に見せず<code>isError</code>へ反映する。</p><p><strong>Agent Routerが変換境界を補修：</strong>Geminiではtool resultと直後のuser messageを別turnへ分離し、新しいmodelでの400と旧modelでのprompt無視を防いだ。MergeBackends時の共有MCP proxy clusterも認識し、main route以外から同clusterへ到達する経路は500で拒否する。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>仕様repositoryに前回以降の新規commit／releaseは確認できなかった。</li><li><strong>AGENTS.md／goose：</strong>重要な新規commit／releaseなし。</li><li><strong>agentgateway：</strong>MCP retry、unknown session、OpenAPI 4xxのerror化に加え、API key budgetをkey hashではなく安定IDへ紐付け、key再生成後も使用量を引き継ぐ移行を追加。Gemini streamingのthought signature保持、Bedrock Claudeのmodel別thinking変換、CEL key単位のin-flight制限、opt-in ML-KEM-1024も入った。</li><li><strong>A2A：</strong>Click依存更新のみで、protocol／SDK機能の実質差分はない。</li><li><strong>Agent Router：</strong>Gemini turn分離とMergeBackends対応を追加。</li><li><strong>OpenSandbox：</strong>1.3.1-rc.1を公開。停止／pause中Docker sandboxへのproxyは即時409、egress policy body超過は拒否、snapshot restore時のresource継承をCLIで選択可能にした。execdはresource sampleを複数consumerで共有し、health成功前に初回metricを準備する。</li><li><strong>OpenEnv：</strong>Harbor build-image処理でDockerfile解析、OCI layer追加、task.toml更新を強化。releaseは前日の0.16.0から変化なし。</li><li><strong>Agent Skills／Open Responses：</strong>重要差分なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、Security &amp; Privacy WG、公式newsでは、前回以降の新規project加入・卒業、仕様governance、認定変更を確認できなかった。公開project一覧は引き続き10件である。12月4日のCoding Agents Lunch &amp; Learnはcalendar上で確認したが、新しい標準文書やrepository成果物には結び付いていない。</p><p><strong>分析：</strong>本日の標準化上の焦点は新規policyではなく、既存protocolのerror semanticsをgateway実装で揃えることにある。HTTP 4xx、transport error、unknown sessionを分ける実装は、MCP clientが再試行・session再作成・入力修正を機械的に選ぶ前提になる。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>「同じrequestを再送すべきか」を型として保持する動きが強い。agentgatewayはtransport failureのretryable属性を失わず、endpoint消失はsession再作成へ誘導し、OpenAPI 4xxはtool failureとして返す。OpenSandboxもpaused／stopped状態をtimeoutではなく409で即答する。これらはLLMへ曖昧なtext errorを渡すのではなく、orchestratorが状態遷移を決められる失敗分類である。</p><p>もう一つは、長時間処理の停止窓を平均値ではなくworst-caseに近い実測で扱う流れである。snapshot pre-flush、共有resource sampler、初回metricのreadiness連動により、可用性と観測値の整合をrelease判定へ取り込める。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>MCP upstreamの初回connectionを切断し、retry header付きで次attemptが成功するか。非冪等toolはretry対象から分離する。</li><li>stateful MCP endpointをserviceから除外し、404／unknown session後にclientが新sessionを開始するか。</li><li>OpenAPI toolへ400、401、404、429、空body、binary bodyを返し、すべて期待する<code>isError</code>とcontentを保持するか。</li><li>4GiB dirty upperのRootfsOnly snapshot中に<code>/ping</code>とcommandを連続実行し、pause P99、503件数、trace欠落を測る。</li><li>Gemini tool result直後にuser messageを続け、messageが別turnで保持されるか。streaming Responsesではthought signatureのround-tripも確認する。</li><li>API keyをrotationし、budget使用量が安定IDへ移行されるか。rolling upgrade中は旧replicaが一時的に追加枠を許可し得る既知制約も試験する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.1 stableでのSDK／CLI package公開、RCの停止窓実測の再現性、upgrade互換性。</li><li>agentgatewayのMCP retry／OpenAPI error修正が次回releaseへ入る時期と非冪等requestの扱い。</li><li>Gemini thought signature修正のMessages streaming経路への拡張。</li><li>ML-KEM-1024のinterop、CPU負荷、fallback telemetry。</li><li>Agent Router MergeBackends修正のrelease収録と、共有clusterへのmain route以外からの到達監査。</li><li>MCP、A2A、AGENTS.md、goose、Agent Skills、Open Responses、AAIF governanceは本日実質変更が少なく、継続監視する。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "OpenSandbox 1.3.1-rc.1 release",
+        "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.1-rc.1"
+      ],
+      [
+        "agentgateway: keep MCP transport failures retryable",
+        "https://github.com/agentgateway/agentgateway/commit/938af815b403a7300e704f1c1fe0503aa03274c9"
+      ],
+      [
+        "agentgateway: preserve OpenAPI query and client error semantics",
+        "https://github.com/agentgateway/agentgateway/commit/90e043c2782478ff4dedd6a042fa9670536bbe3c"
+      ],
+      [
+        "agentgateway: return 404 when pinned MCP endpoint leaves service",
+        "https://github.com/agentgateway/agentgateway/commit/c1178ce194a0f066cd617a7075089d0a9ee5d250"
+      ],
+      [
+        "agentgateway: avoid panic building SSE client",
+        "https://github.com/agentgateway/agentgateway/commit/46c15e238fb651e3659a7aed5ea31bd691f9e6a1"
+      ],
+      [
+        "agentgateway: preserve API key budget across rotation",
+        "https://github.com/agentgateway/agentgateway/commit/88d0e6e6576e40efac390ca091fc89db27688cbc"
+      ],
+      [
+        "agentgateway: preserve Gemini thought signatures in streams",
+        "https://github.com/agentgateway/agentgateway/commit/1204b31401a9fa7f5cd0ef219362ebced35cdf91"
+      ],
+      [
+        "agentgateway: translate Bedrock Claude thinking modes",
+        "https://github.com/agentgateway/agentgateway/commit/6dba98a096044073348fe380441ec903577f2c89"
+      ],
+      [
+        "agentgateway: opt-in ML-KEM-1024",
+        "https://github.com/agentgateway/agentgateway/commit/391cd3a13f9321f93a0bf5ef11445684ccff796f"
+      ],
+      [
+        "Agent Router: split Gemini tool results and following user message",
+        "https://github.com/theagentrouter/agent-router/commit/2631be5128ff02d58ebcd10c1beb0b4a273308ef"
+      ],
+      [
+        "Agent Router: recognize merged MCP proxy clusters",
+        "https://github.com/theagentrouter/agent-router/commit/2412c30ee029e3a8d72072b0cf6cb9b1745de11c"
+      ],
+      [
+        "OpenSandbox: share execd resource samples",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/37a218e4d29e3a63f9965f7c4cb2eabd8d44831a"
+      ],
+      [
+        "OpenSandbox: reject oversized egress policy bodies",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/f19fbceb463f3baa4a81e81113fdedeba1c4dea9"
+      ],
+      [
+        "OpenSandbox: inherit snapshot resources on restore",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/0c4a174c31e11a510b4d13b53b22cbbf733cff1b"
+      ],
+      [
+        "OpenEnv: harden Harbor image building",
+        "https://github.com/openenv/OpenEnv/commit/c19f19e30fc12fda1bc00d098d893e3e806252c1"
+      ],
+      [
+        "A2A dependency update",
+        "https://github.com/a2aproject/A2A/commit/33e0c1a62d5d660673b98b73e6ec81ddd73e287d"
+      ],
+      [
+        "AAIF project list",
+        "https://github.com/aaif"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Security & Privacy Working Group",
+        "https://aaif.io/working-groups/security-privacy"
+      ],
+      [
+        "AAIF News",
+        "https://aaif.io/news"
+      ]
+    ]
+  },
   {
     "date": "2026-12-04",
     "level": "HIGH",
