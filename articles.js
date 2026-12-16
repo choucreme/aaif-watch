@@ -1,6 +1,114 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-17",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
+    ],
+    "title": "OpenSandbox Ingress、署名検証をfail closedへ",
+    "summary": "未設定verifierの通過を止め、接続header・graceful shutdown・Redis workerを同時に強化した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>OpenSandbox mainでIngress Gatewayの署名検証、hop-by-hop header処理、request replay上限、Redis worker、graceful shutdownをまとめて強化する一連のcommitが入った。特にroute signature verifierが未設定の場合、従来は検証成功として返していた経路を<code>ErrVerifierNotConfigured</code>へ変更した。clientの<code>Connection</code> headerがprovider注入credentialや<code>traceparent</code>をhop-by-hop fieldとして指名し、upstream転送から除去させることも防ぐ。</p><p><strong>分析：</strong>今回の重要点は、Ingressを単なるreverse proxyではなく、identity・credential・lifecycle・observabilityを同時に守るsecurity boundaryとして扱ったことだ。未設定を許可と解釈するfail openと、header解釈差によるcredential strippingは認証境界を直接弱める。main段階で正式release未収録だが、運用影響が大きいためHIGHとした。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox Ingress hardening：</strong>署名verifier未設定時の通過を停止し、FastPath caller用ServiceAccountの解決、panic recovery、provider種別に応じた最小RBAC、runtime image構成を整理した。HTTP reverse proxyは内部routing headerとsecure-access canonical headerを明示的に除去し、provider側が注入するcredential・trace headerをclient指定の<code>Connection</code> tokenから保護する。wake時のbody replayは上限超過をEOFと同時に受信した場合もbuffer対象にせず、巨大requestを保持しない。</p><p><strong>停止とworker収束：</strong>起動中にSIGTERMを受けた場合もbackground contextへ橋渡しし、HTTP serverのdrain完了を待ってからRedis／OTelを停止する。renew-intent publisherとRedis workerには終了待ちを追加した。これによりrollout時にaccept済みrequestやactivity／renew記録が中途半端に失われる範囲を狭める。</p><p><strong>AAIF公式の成長指標：</strong>AAIFはOpenSandboxについて、2026年に432 code contributors、78 participating organizationsを記録し、AAIF加入後最初の1か月に10,044 contributions、年間活動の約4分の1が集中したと報告した。これはSandbox Stageを「成熟済みprojectの称号」ではなく、neutral governanceによりdiversityとadoptionを育てる入口として評価する材料である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>公式docsがInspector 2.19.0へ追随し、Apps、Enterprise-Managed Authorization、Skills、Tasks、Eventsの対応を明示した。Eventsのpoll／push／webhook、DPoP、issuer pinning、OAuth debug、server import時のlaunch preview、untrusted server対策も文書化。Client Credentialsは未対応のまま。2.19.0自体は12月11日公開済みで、本日の差分はdocs整備である。</li><li><strong>AGENTS.md：</strong>Technical Charter追加以降、format仕様・重要releaseの新規差分なし。</li><li><strong>goose：</strong>native-tls buildではself-signed certificateとGCP service-account JWT署名にOpenSSLを利用する変更を追加。Databricks v2ではGPT-6.3 Astra routing、対応modelだけへのprompt cache option、reasoning replay回復を追加した。正式版は1.63.0で、1.64.0は未公開。</li><li><strong>agentgateway：</strong>top-levelの共有API keyを複数route／modalityの<code>apiKey</code> policyから参照可能にした。key定義だけでは認証を有効化せず、各policyが必要で、個別policyとの重複は拒否する。LLM IRのdecode／renderをwire formatと方向別に再編した。正式版は1.8.1。</li><li><strong>A2A：</strong>新規protocol commit・releaseなし。正式版は1.0.1。</li><li><strong>Agent Router：</strong>前回の<code>MergeBackends</code> quota／failover修正以降の重要差分なし。安定版は1.3.0。</li><li><strong>OpenSandbox：</strong>Ingress security・shutdown・worker hardeningをmainへ追加。正式版は1.3.1で、今回の差分は未収録。</li><li><strong>Agent Skills／Open Responses／OpenEnv：</strong>重要な新規release・仕様変更なし。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、working group proposalsでは、前回以降の新規加入、卒業、lifecycle変更、proposal採択は確認できなかった。OpenSandboxは引き続きSandbox Stageである。AAIFの公式ブログは、neutral homeへの移管後にcontributorと参加組織が増えたことをSandbox lifecycleの成果として位置付けた。</p><p>MCPではInspectorのextension support matrixが更新され、InspectorをApps／EMA／Skills／Tasks／Events対応clientとして列挙した。これは認定やconformance合格を意味するものではなく、maintainerが2.19.0 sourceと実機確認を基に公開したcapability情報である。本日はFinancial Services Interest GroupとAAIF Observability &amp; Tracingの会合が予定されているが、新しい標準決定・認定発表は確認できない。</p><p><strong>分析：</strong>project stage、実装capability、release、適合認定は別の証拠である。採用台帳では「AAIF hosted」「公式matrix掲載」「自組織のcontract test合格」を分離して記録すべきだ。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>未設定を拒否するconfiguration safety：</strong>security componentが存在しない状態をdisabledとして通すのではなく、明示的な無効化と設定漏れを区別する。signature verifier、guardrail、policy engineに共通するfail-closed patternである。</p><p><strong>HTTP hop-by-hop semanticsの防御：</strong><code>Connection</code> headerに列挙された名前は中継で除去され得る。proxyが後からcredentialやtraceを注入しても、client指定tokenが残れば解釈差が生じるため、保護対象名を先に排除する必要がある。</p><p><strong>graceful shutdownを証拠保持まで拡張：</strong>listener停止だけでなく、in-flight HTTP、renew intent、activity write、OTel flushまで順序付ける。Agent sandboxのpause／wakeを扱うIngressでは、欠落したrenewがresource lifecycleを変えるため、worker drainもavailability contractになる。</p><p><strong>共有credentialのscope設計：</strong>agentgatewayのglobal API keyは運用重複を減らす一方、複数modalityへのblast radiusを広げる。key metadata、allowedModels、budget、UI accessをpolicyごとに絞り、global secretの利用経路をinventory化する必要がある。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは次を確認したい。</p><ul><li>署名verificationを要求するrouteでverifier設定を欠落させ、requestが明示errorになり通過しないこと。明示的disabledとの挙動差も確認する。</li><li><code>Connection: Authorization</code>、provider credential名、<code>Traceparent</code>等を送信し、clientがprovider注入headerを除去・上書きできないこと。</li><li>上限直前・直後のchunked bodyをwake中に送り、巨大bodyがreplay bufferへ保持されず、元request bodyも欠落しないこと。</li><li>起動途中、通常処理中、長時間HTTP／WebSocket中にSIGTERMを送り、15秒drain、Redis renew／activity、OTel span、exit codeを測る。</li><li>renew queueを飽和させ、同一sandboxのcoalescingが他sandboxをstarveさせず、shutdown後にworkerが残らないこと。</li><li>providerTypeとwake設定の組合せごとに生成RBACを比較し、不要なpods／services／CRD権限がないこと。</li><li>MCP Inspector 2.19.0でApps非公開tool、EMA cross-origin redirect、plaintext token endpoint、巨大XML／JSON、OAuth revokeをnegative testする。</li><li>agentgatewayのglobal API keyをLLM、MCP、UIへ適用し、policyなしでは有効化されず、個別key重複が拒否され、allowedModels・budgetが共有keyにも適用されること。</li><li>goose native-tls／rustls buildでcertificate fingerprintとGCP JWT signatureを比較し、platform別の鍵読込・署名失敗を確認する。</li></ul>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox Ingress hardeningのsecurity advisory有無と次期release収録。</li><li>verifier未設定時errorが既存deploymentへ与えるupgrade影響とmigration guide。</li><li>graceful shutdown時のWebSocket／gRPC drain、Redis停止順序、OTel欠落率。</li><li>AAIF Sandbox Stageの成長評価がgraduation criteriaや定量reportingへ反映されるか。</li><li>MCP Inspector 2.19.0の4件のsecurity fix採用状況と、2027-01-01の1.x EOL。</li><li>agentgateway shared API keyのrotation、audit、per-modality scope、次期release収録。</li><li>goose 1.64.0正式公開とOpenSSL native-tls変更のartifact収録。</li><li>A2A、AGENTS.md、Agent Router、Agent Skills、Open Responses、OpenEnvの静穏状態。</li><li>AAIF TC次期term、WG成果物、project proposal、新規加入・卒業、認定制度。</li></ul>"
+      }
+    ],
+    "sources": [
+      [
+        "OpenSandbox: harden verifier, panic recovery, runtime image, and chart RBAC",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/590c18e54807a95e121166dbddf63355cc2f2038"
+      ],
+      [
+        "OpenSandbox: harden connection headers, shutdown, replay cap, and Redis workers",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/353e107c3d323e30c5cb39c1fcfce6b7a385ed46"
+      ],
+      [
+        "OpenSandbox: await HTTP shutdown drain and bridge startup signals",
+        "https://github.com/opensandbox-group/OpenSandbox/commit/b755c4e3632ab34713ab40ee4e1ed6ed14483d9c"
+      ],
+      [
+        "AAIF: OpenSandbox's Breakout Year",
+        "https://aaif.io/blog/opensandbox-s-breakout-year"
+      ],
+      [
+        "MCP docs: bring Inspector documentation up to 2.19.0",
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/f6120005eec1d8ed89f09d343434b6073564286b"
+      ],
+      [
+        "MCP Inspector 2.19.0 release",
+        "https://github.com/modelcontextprotocol/inspector/releases/tag/2.19.0"
+      ],
+      [
+        "agentgateway: shared API keys across modalities",
+        "https://github.com/agentgateway/agentgateway/commit/af41356bbc08853fe3bb76b97947c89f3f80d6e4"
+      ],
+      [
+        "agentgateway: reorganise buffered LLM IR conversions",
+        "https://github.com/agentgateway/agentgateway/commit/74277a7a68e0d69ba2674bc35235e0d21069b351"
+      ],
+      [
+        "goose: use OpenSSL for native TLS signing",
+        "https://github.com/aaif-goose/goose/commit/6579377046fe644bc0c36807156d20582ecec32f"
+      ],
+      [
+        "goose: Databricks v2 GPT-6.3 Astra routing and reasoning recovery",
+        "https://github.com/aaif-goose/goose/commit/1d70427b01325493cdbd074a3c1bb4a9e8ac3a24"
+      ],
+      [
+        "goose Releases",
+        "https://github.com/aaif-goose/goose/releases"
+      ],
+      [
+        "agentgateway Releases",
+        "https://github.com/agentgateway/agentgateway/releases"
+      ],
+      [
+        "A2A Releases",
+        "https://github.com/a2aproject/A2A/releases"
+      ],
+      [
+        "AAIF Technical Committee",
+        "https://github.com/aaif/technical-committee"
+      ],
+      [
+        "AAIF Working Groups",
+        "https://aaif.io/working-groups"
+      ],
+      [
+        "MCP Events",
+        "https://meet.modelcontextprotocol.io/2026"
+      ]
+    ]
+  },
+  {
     "date": "2026-12-16",
     "level": "HIGH",
     "tags": [
