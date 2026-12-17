@@ -1,6 +1,106 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-18",
+    "level": "HIGH",
+    "tags": [
+      "MCP",
+      "Operations",
+      "Security",
+      "A2A"
+    ],
+    "title": "MCP Swift SDK 1.0、Tier 1へ",
+    "summary": "全適合試験を通過し、stateless MCPと主要拡張をApple・Linux基盤へ正式展開した。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>MCP公式Swift SDK 1.0.0が公開され、SDK tieringでTier 1へ昇格した。2025-11-25と2026-07-28のclient・server conformanceをいずれも100%通過し、非experimental機能をすべて実装する。Tier 1は新しい仕様版を公開日までに支援し、issueを2営業日以内に確認、critical bugを1週間以内に修正する保守契約を伴う。</p><p><strong>分析：</strong>これは単なる言語追加ではない。MCPがApple端末、macOS上の運用tool、Linux serverを同じ型付きSDKと適合性基準で結べる段階に入った。導入判断では「Swiftで動くか」から「どのprotocol eraと拡張を、どの保守SLOで運用できるか」へ確認軸を移せる。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p>Swift SDK 1.0.0はstatelessな2026-07-28仕様と従来のhandshake型仕様を一つのServer・Clientで扱う。<code>server/discover</code>、requestごとの<code>_meta</code>、<code>subscriptions/listen</code>、multi round-trip、cache hints、標準MCP headerを実装し、Tasks、Skills、Server Cards、MCP Apps、OAuth 2.1、DPoP、Enterprise Managed Authorizationにも対応した。Linuxではglibcとstatic musl、Apple側ではmacOS、iOS、iPadOS、tvOS、watchOS、visionOSを対象とする。</p><p>正式版ではHTTP初期化とSSE接続の順序競合、closed peerへのstdio書込みでhost processがSIGPIPE終了する問題、OAuth DCRの認証方式・credential分離、未宣言elicitation modeの事前拒否も修正された。相互運用性だけでなく、接続開始・切断・認可という障害境界まで1.0の契約に含まれた点が重要である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>Swift SDK 1.0.0とTier 1昇格が本日の正式更新。ToolAnnotations、Prompt、ResourceTemplateのschema例もdraft文書へ追加された。</li><li><strong>agentgateway：</strong>mainで管理対象の<code>SESSION_KEY</code>と<code>OIDC_COOKIE_SECRET</code>を環境変数ではなくread-only file mountで渡す方式を既定化した。Gatekeeperの<code>K8sNoEnvVarSecrets</code>やCheckov <code>CKV_K8S_35</code>に適合しやすくなる。明示的な環境変数overrideは維持される。正式版は引き続きv1.8.1。</li><li><strong>goose：</strong>mainでhard-codedなmodel一覧とdefaultをprovider discoveryおよびmodels.devのsuggestionへ分離した。設定済みmodelと推奨modelを別フィールドにし、refresh失敗時は利用可能な一覧または手入力へfallbackする。またGoogle形式でparse不能なtool callにplaceholderを生成し、対応するfunction responseが孤立しないよう修正した。custom providerの認証header名も設定可能になった。</li><li><strong>Agent Router：</strong>Go 1.27.5への更新が中心で、新たなruntime仕様・security修正・正式releaseは確認できない。安定版はv1.3.0。</li><li><strong>A2A、AGENTS.md：</strong>前回以降のprotocol、release、governance上の重要差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>SwiftはTypeScript、Python、C#、Go、Rust、Rubyと並ぶTier 1 SDKとなった。昇格条件が機能数ではなく、conformance、仕様追随期限、issue応答、critical fix期限で定義されている。AAIF Technical Committee、Working Groups、project proposals、新規加入・卒業プロジェクトには前回レポート以降の確定変更を確認できなかった。</p><p><strong>分析：</strong>SDK tierは互換性を宣伝文句から継続的なサービス水準へ変える仕組みである。利用側は採用言語ごとにconformance結果、対応仕様日、extension、保守期限を台帳化しやすい。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p>今日の変更には三つの共通点がある。第一に、MCPのstatelessと従来handshakeを同居させ、移行をbig bangにしない。第二に、Secretをenvironmentからfile mountへ移し、Pod spec、diagnostic、process環境への露出面を狭める。第三に、model catalogや壊れたtool callを「暗黙のdefault」「欠落」ではなく、configured・suggested・parse errorという観測可能な状態として保持する。Agentic runtimeの信頼性は、成功時の応答品質だけでなく、互換性世代と失敗理由を失わないdata modelへ移っている。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>Swift採用PoCでは、2025-11-25と2026-07-28の双方を相手にclient・server conformanceをCI実行し、stateless requestと旧sessionの混在、SSE開始順序、切断時SIGPIPE、DPoPとcredential再登録を確認する。Gatewayでは<code>Mcp-Method</code>、<code>Mcp-Name</code>、<code>Mcp-Param-*</code>をrouting・監査へ利用できるが、bodyとの不一致を必ず拒否する必要がある。</p><p>agentgateway更新を先取りする場合は、Secret volumeの権限、checksum annotationによるrollout、明示env overrideの監査を確認する。gooseではmodel discovery障害時に古い一覧を使うのか手入力へ落とすのかをrunbook化し、placeholder tool callをtrace上でerrorとして検索できるようにする。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>Swift SDK 1.0移行時のbreaking changeと、30日以内の次期MCP仕様追随。</li><li>Tier 1 conformanceが各releaseで継続しているか。</li><li>agentgatewayのfile-mounted Secret変更を収録する次期正式版とchart migration。</li><li>gooseのmodel discovery変更を収録する正式release、catalog障害時のfallback挙動。</li><li>A2A、Agent Router、AGENTS.mdの次期release・仕様・governance更新。</li><li>AAIF TC、Working Groups、proposal、新規加入・卒業の確定発表。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "MCP公式ブログ: The Official Swift SDK for MCP Reaches Tier 1",
+        "url": "https://blog.modelcontextprotocol.io/posts/2026-12-17-swift-sdk-tier-1/"
+      },
+      {
+        "name": "MCP Swift SDK 1.0.0 release",
+        "url": "https://github.com/modelcontextprotocol/swift-sdk/releases/tag/1.0.0"
+      },
+      {
+        "name": "MCP Swift SDK Tier 1 commit",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/3fac618e402f5cf56abd9f33a2a0efa0ca1c5896"
+      },
+      {
+        "name": "MCP schema examples commit",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/8c5d07c80753556fa05e3f0445da224241a0c094"
+      },
+      {
+        "name": "agentgateway: mount managed session and OIDC keys as files",
+        "url": "https://github.com/agentgateway/agentgateway/commit/325e8efdbea3201f9aca73a2547a52da262876e8"
+      },
+      {
+        "name": "agentgateway v1.8.1 release",
+        "url": "https://github.com/agentgateway/agentgateway/releases/tag/v1.8.1"
+      },
+      {
+        "name": "goose: provider discovery and model suggestions",
+        "url": "https://github.com/aaif-goose/goose/commit/226be8123a8a63535189bd543d1c6b056ec495b5"
+      },
+      {
+        "name": "goose: preserve unparseable Google tool calls",
+        "url": "https://github.com/aaif-goose/goose/commit/0f3b222856d6545cdd719181dfa7f0e67e91bc38"
+      },
+      {
+        "name": "goose: configurable custom provider auth header",
+        "url": "https://github.com/aaif-goose/goose/commit/f942d1521303ffae1478c68aafb46ec65877481f"
+      },
+      {
+        "name": "Agent Router commits",
+        "url": "https://github.com/theagentrouter/agent-router/commits/main/"
+      },
+      {
+        "name": "A2A repository",
+        "url": "https://github.com/a2aproject/A2A"
+      },
+      {
+        "name": "AGENTS.md repository",
+        "url": "https://github.com/agentsmd/agents.md"
+      },
+      {
+        "name": "AAIF GitHub organization",
+        "url": "https://github.com/aaif"
+      },
+      {
+        "name": "AAIF official blog",
+        "url": "https://aaif.io/blog/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-17",
     "level": "HIGH",
     "tags": [
