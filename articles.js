@@ -1,6 +1,106 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-19",
+    "level": "HIGH",
+    "tags": [
+      "Operations",
+      "MCP",
+      "Security",
+      "A2A"
+    ],
+    "title": "OpenEnv 1.0、検証をtraining dataの入口へ",
+    "summary": "環境・reward・replayをCIで検証し、goose 1.64とGateway共通IRも運用境界を広げた。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>AAIF傘下のOpenEnvが1.0.0を公開し、<code>openenv validate</code>による環境・reward・再現性の検証を正式化した。static checkに加え、対応環境ではDocker imageをbuildしてepisode planを実行し、observation／reward schema、reset isolation、repeatabilityをJSON reportへ記録できる。Harbor taskではno-op、known solution、fresh replay、known-wrong canaryを使い、正解が最大rewardへ達すること、無操作や誤答がrewardを得ないことを検査する。</p><p><strong>分析：</strong>Agent評価基盤の焦点が「taskを実行できるか」から「graderとrewardを信頼してcorpusへ入れられるか」へ移った。training dataやbenchmarkの入口に機械判定可能なadmission gateを置けることが本日の最大の変化である。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p>OpenEnv 1.0はHugging Face Hub、GitHub、Harbor Hubからtaskを発見し、revisionまたはpackage digestを固定して検証するpipelineを提供する。通過task、除外理由、判定証拠を保存し、検証済み集合だけでmodel rolloutを実行できる。verifier failureや結果欠落は「失敗」ではなく未完了として扱い、完了した不正解はゼロrewardにできる。digest-pinned task imageはHugging Face Container RegistryやGHCRへ公開可能である。</p><p>1.0以降はsemantic versioningを採用し、deprecated APIの削除前に警告する。運用側は環境package、container digest、validation profile、判定reportを一つのprovenance chainとして保持できる。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>OpenEnv：</strong>1.0.0を正式公開。検証profile、task discovery、model rollout、OCIへのdigest-pinned image公開を統合した。</li><li><strong>goose：</strong>v1.64.0を正式公開。models.devを基準にprovider listを統合し、PostToolUse hookへtool resultとerrorを渡す。ACP promptごとの新規OTel trace、legacy MCP stdio handshakeの切断後retry、MCP App結果の<code>_meta</code>保持、MCP tool定義のUnicode tag sanitizeなどを収録した。公式ブログではgoose内部を再利用可能なagent runtime、provider、context compaction、local inference、language bindingへ分離した<strong>Open Intelligence Kit（oi-kit）</strong>を発表。oi-kitはalphaでAPI変更の可能性がある。</li><li><strong>agentgateway：</strong>mainでAnthropic MessagesのstreamをOpenAI Responses clientへ、native GeminiのstreamをChat Completions clientへ共通IR経由で変換可能にした。namespace付きtool call、signed／redacted thinking、token上限、truncated stream、upstream errorを保持し、異常時は<code>response.failed</code>へ落とす。active downstream connection gaugeも追加。正式版はv1.8.1。</li><li><strong>Agent Router：</strong>body変換後の<code>content_length</code>を数値metadataで渡すと100000などが<code>1e+05</code>になり、不正なContent-LengthとしてGCP Vertexで502、proxy経路で503となる問題を修正した。文字列metadataへ変更。main段階で安定版はv1.3.0。</li><li><strong>MCP：</strong>前日のSwift SDK 1.0／Tier 1以降、新たな仕様・release差分は確認できない。</li><li><strong>A2A、AGENTS.md：</strong>protocol、release、governance上の重要差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF公式サイトはOpenEnv 1.0とoi-kitを公式blogとして公開した。Technical Committee、Working Groups、project proposals、新規加入・卒業には新たな確定発表を確認できない。AAIFのhost projectは引き続き10件である。</p><p><strong>分析：</strong>OpenEnvはSemVerと検証report、gooseは再利用libraryとreference implementationを分けた。中立foundationの価値がrepository移管だけでなく、適合性、再現性、部品境界を公開契約にする段階へ進んでいる。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p>本日の共通テーマは「内部状態を失わず、異種system間を変換する」ことだ。OpenEnvは正解・無操作・誤答の対照実験をreportへ残す。agentgatewayはprovider固有のthinking、tool namespace、stream errorを共通IRへ保持する。goose／oi-kitはagent loopをstate machineとoperationへ分解し、approvalやspending limitをmodel instructionではなくapplication codeで強制できる。Agent Routerの修正は、JSON numberの正しさとHTTP header表現の正しさが別であることを示した。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>OpenEnvのPoCでは、known solutionだけでなくno-opとknown-wrong canaryを必須にし、reset後のstate混入、同一digestのreplay差、verifier timeoutをCIで検査する。admission後もtask image digest、dataset revision、validation profile、report SHAをtraining runへ紐付ける。</p><p>Gateway試験では、Anthropic→Responses、Gemini→Chat Completionsのstreamについて、tool namespace、reasoning signature、redacted block、token上限、途中切断をgolden traceで比較する。100000、200000、1000000 byteの変換bodyも回帰試験へ追加する。goose 1.64ではOTel trace分離、PostToolUse error、legacy MCP retry、<code>_meta</code>保持が監査証跡に残るか確認する。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenEnv 1.0 validation reportのschema安定性とCI integration事例。</li><li>reward verifier自身の署名、supply-chain、canary管理。</li><li>oi-kit alpha APIのversioningとgoose外での採用例。</li><li>agentgateway共通IR streamingを収録する次期releaseとmemory／latency差。</li><li>Agent RouterのContent-Length修正を含む正式版。</li><li>MCP、A2A、AGENTS.mdの次期仕様・release。</li><li>AAIF TC次期term、WG、project proposal、加入・卒業の確定発表。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "AAIF: OpenEnv v1.0 — Your agentic data factory toolkit",
+        "url": "https://aaif.io/blog/validated-rl-environments-with-openenv-1-0-0"
+      },
+      {
+        "name": "AAIF: Introducing the Open Intelligence Kit",
+        "url": "https://aaif.io/blog/introducing-the-open-intelligence-kit"
+      },
+      {
+        "name": "goose v1.64.0 release",
+        "url": "https://github.com/aaif-goose/goose/releases/tag/v1.64.0"
+      },
+      {
+        "name": "agentgateway: stream Anthropic Messages to Responses clients",
+        "url": "https://github.com/agentgateway/agentgateway/commit/d66f54e57190f5f7235f8c2e438a774ca5e172b0"
+      },
+      {
+        "name": "agentgateway: stream native Gemini to Chat Completions",
+        "url": "https://github.com/agentgateway/agentgateway/commit/4f27a54461ceaa8097f7cd20ddd10989fa2fd4b3"
+      },
+      {
+        "name": "agentgateway: active downstream connections metric",
+        "url": "https://github.com/agentgateway/agentgateway/commit/979cfab503c7a2838337d6c4d21f07bf24129d53"
+      },
+      {
+        "name": "agentgateway v1.8.1 release",
+        "url": "https://github.com/agentgateway/agentgateway/releases/tag/v1.8.1"
+      },
+      {
+        "name": "Agent Router: preserve Content-Length as string",
+        "url": "https://github.com/theagentrouter/agent-router/commit/fca268bf657484d039b793afbeb51f2ccb8ff3ca"
+      },
+      {
+        "name": "Agent Router v1.3.0 release",
+        "url": "https://github.com/theagentrouter/agent-router/releases/tag/v1.3.0"
+      },
+      {
+        "name": "MCP repository",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+      },
+      {
+        "name": "A2A repository",
+        "url": "https://github.com/a2aproject/A2A"
+      },
+      {
+        "name": "AGENTS.md repository",
+        "url": "https://github.com/agentsmd/agents.md"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF Project Proposals",
+        "url": "https://github.com/aaif/project-proposals"
+      }
+    ]
+  },
+  {
     "date": "2026-12-18",
     "level": "HIGH",
     "tags": [
