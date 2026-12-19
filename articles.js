@@ -1,6 +1,102 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-20",
+    "level": "MEDIUM",
+    "tags": [
+      "MCP",
+      "Operations",
+      "Security",
+      "A2A"
+    ],
+    "title": "MCP拡張差を可視化、cache境界を保持",
+    "summary": "10公式SDKの拡張対応を台帳化。Gateway変換はAPI差とcache指定を失わない方向へ進んだ。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>MCP公式repositoryのExtension Support Matrixに、TypeScript、Python、C#、Go、Rust、Ruby、Swift、Java、PHP、Kotlinの10公式SDKが追加された。MCP Apps、OAuth Client Credentials、Enterprise-Managed Authorization、Skills、Tasks、Eventsについて、各SDKのclient側実装をrelease tagとsource codeに基づいて記録する。併せてmcp-useのEvents（poll／webhook）、fast-agentのSkills、Strands AgentsのTasksとClient Credentials部分対応も反映された。</p><p><strong>分析：</strong>本日の最大の変化は新しいprotocol機能ではなく、仕様名だけでは見えなかった実装差を公式台帳で比較できるようになったことだ。Agent基盤の採用判断を「MCP対応」から「必要なextensionをclient・server・gatewayの全経路が実装しているか」へ具体化できる。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p>公式SDK間の対応は一様ではない。TypeScriptは6拡張すべてを扱い、PythonはClient Credentials、Enterprise Auth、Skills、C#はEnterprise Auth、Skills、Tasksを実装する。GoはClient Credentialsが部分対応でEnterprise Authを実装、RustとRubyはClient Credentials、Enterprise Auth、Skills、Tasksを実装する。SwiftはAppsが部分対応で、Client Credentials、Enterprise Auth、Skills、Tasksを実装する一方、JavaとKotlinにはmatrix上の対応印がない。これはconformanceやTierとは別の軸であり、core protocol適合とextension実装を混同してはならない。</p><p>agentgateway mainではOpenAI Chat Completions clientからResponses APIだけを提供するbackendへ、buffered／streaming双方を共通IR経由で接続できるようになった。providerが両APIを持つ場合はnative Chat Completionsを優先し、prompt caching、safety identifier、service tierを保持する。<code>store</code>はChat Completionsの意味に合わせて既定falseとし、変換不能なcustom toolはupstream送信前に拒否する。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>公式extension matrixを10 SDKへ拡張。mcp-useのEvents、fast-agentのSkills、Strands AgentsのTasksも追記された。protocol仕様の新revisionではなく、実装証拠を整理する文書更新である。</li><li><strong>agentgateway：</strong>Chat Completions→Responses変換を共通IRへ追加。stream中のtool callを0から連番化し、IDとnameを一度だけ出力、refusalはclient固有形式で維持する。理由なしのincomplete responseはoutput token上限到達として扱う。正式版は引き続きv1.8.1で、変更はmain段階。</li><li><strong>Agent Router：</strong>OpenAI形式のdeveloper／system messageをAnthropicへ変換する際、複数content partを単一文字列へ連結して最後の<code>cache_control</code>だけを残していた問題を修正。各partを別TextBlockとして保持し、static promptだけをephemeral cache対象にできる。正式版はv1.3.0。</li><li><strong>goose：</strong>v1.64.0以降、新たな重要releaseまたはmain差分は確認できない。</li><li><strong>A2A、AGENTS.md：</strong>前回レポート以降、protocol、release、governance上の重要差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、Working Groups、project proposals、新規加入・卒業プロジェクトに前回以降の確定変更はなく、host projectは引き続き10件である。MCP matrix更新もextension仕様の標準化決定ではなく、公開実装をsourceで確認したinteroperability台帳である。</p><p><strong>分析：</strong>中立的な標準化では「仕様が存在する」だけでなく、どの公式SDKが実装し、どこがpartialかを継続的に可視化する仕組みが重要になる。matrixは将来の適合試験やSDK tier評価を拡張機能へ広げる基礎になり得る。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p>本日の共通テーマは<strong>変換時に意味境界を失わないこと</strong>である。MCP matrixはcapabilityの有無をSDK名の背後に隠さない。agentgatewayはChat CompletionsとResponsesのAPI差をIRで吸収しながら、refusal、tool call、cache、安全識別子を維持する。Agent Routerはsystem promptをflattenせず、block単位のcache境界を保持する。相互運用性はJSONを変換できることではなく、認可、失敗理由、課金・cache意図まで保存できることへ進んでいる。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは「MCP対応」の一項目で評価せず、Apps、machine-to-machine auth、enterprise auth、Skills、Tasks、Eventsを行、client・gateway・serverを列にしたcapability matrixを作る。未対応またはpartialなcellは機能停止、代替経路、fallbackのいずれかを明示する。特に無人AgentではClient CredentialsとTasks、長時間処理ではEventsのdelivery modeを実機で確認する。</p><p>Gateway回帰試験には、Chat Completions clientからResponses-only backendへのbuffered／streaming、複数tool call、refusal、途中終了、custom tool拒否を含める。Anthropic変換ではstatic promptとdynamic contextを別partにし、前者だけがcache hitすること、後者が誤ってcacheされないことをusageとlatencyで確認する。block flatteningは正答率だけでなくtoken費用と情報更新の鮮度にも影響する。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>MCP extension matrixの更新頻度、partial判定基準、server側matrixの整備。</li><li>公式SDKで未対応のTasks、Events、Apps、Skillsの実装進展とconformance。</li><li>agentgateway共通IRのChat Completions→Responses変換を収録する次期release。</li><li>Agent Routerのblock単位<code>cache_control</code>修正を含む正式版。</li><li>cache hit率、token費用、refusal、tool callを跨ぐcross-provider golden trace。</li><li>goose、A2A、AGENTS.mdの次期release・仕様変更。</li><li>AAIF TC、WG、proposal、新規加入・卒業、security advisory、認定・eventの確定発表。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "MCP: add official SDKs to extension support matrix",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/e56928a15c03c18dfde8ab80ebbe024c0d39d3d8"
+      },
+      {
+        "name": "MCP: add Strands Agents, mcp-use Events and fast-agent Skills",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/4f01812225e7f3862d9ebf19de6b8e173e253102"
+      },
+      {
+        "name": "MCP Extension Support Matrix",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/extensions/client-matrix.mdx"
+      },
+      {
+        "name": "agentgateway: Chat Completions to Responses through IR",
+        "url": "https://github.com/agentgateway/agentgateway/commit/e561e52068c83384fc34d84a3bb91e897d550599"
+      },
+      {
+        "name": "agentgateway v1.8.1 release",
+        "url": "https://github.com/agentgateway/agentgateway/releases/tag/v1.8.1"
+      },
+      {
+        "name": "Agent Router: preserve per-block cache_control for Anthropic",
+        "url": "https://github.com/theagentrouter/agent-router/commit/2901924239d2fb63620467c3bed399485787c4b5"
+      },
+      {
+        "name": "Agent Router v1.3.0 release",
+        "url": "https://github.com/theagentrouter/agent-router/releases/tag/v1.3.0"
+      },
+      {
+        "name": "goose releases",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "A2A repository",
+        "url": "https://github.com/a2aproject/A2A"
+      },
+      {
+        "name": "AGENTS.md repository",
+        "url": "https://github.com/agentsmd/agents.md"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF Project Proposals",
+        "url": "https://github.com/aaif/project-proposals"
+      },
+      {
+        "name": "AAIF official blog",
+        "url": "https://aaif.io/blog/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-19",
     "level": "HIGH",
     "tags": [
