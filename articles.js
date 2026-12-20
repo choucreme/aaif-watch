@@ -1,6 +1,102 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-21",
+    "level": "LOW",
+    "tags": [
+      "Operations",
+      "MCP",
+      "Security",
+      "A2A"
+    ],
+    "title": "静穏日、消えるrequest fieldを可視化へ",
+    "summary": "正式差分はbuild再現性修正のみ。Gateway変換のstrict化とACP能力差を次の監視点とする。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>前回レポート以降、AAIF本体、MCP、A2A、AGENTS.md、goose、Agent Routerに新たな正式release、仕様revision、governance変更は確認できなかった。mainへ統合された差分はagentgatewayのLLM test fixtureをGit checkout時にLF改行へ固定するbuild修正が中心である。</p><p><strong>分析：</strong>今日は「重要ニュースが少ない日」であり、推測で重大化しない。一方、Agent Routerではprovider変換が捨てるrequest fieldをreportまたは拒否するPR、gooseではACP経由のreasoning effort能力差を示すissueが更新されている。いずれも未統合・未解決なので、採用済み機能ではなく次の監視候補として扱う。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p>agentgateway commit <code>a097970</code>は、repository移動後の<code>crates/llm/src/tests</code>を<code>.gitattributes</code>の対象へ正しく戻し、JSON fixtureをLFでcheckoutする。Vertex Geminiのbinary扱いfixtureも明示した。runtime機能は変えないが、OSやGit設定による改行差でLLM translation golden testが不安定になることを防ぐ。provider間変換を大量のfixtureで検証するGatewayでは、入力byte列を再現できること自体が互換性試験の前提になる。</p><p><strong>未統合の重要PR：</strong>Agent Router PR #3293は、translation時に対応先がないfieldを<code>Hint</code>、<code>Content</code>、<code>OutputContract</code>へ分類する案である。<code>report</code> modeはdynamic metadataとresponse headerへ欠落fieldを出し、<code>strict</code> modeはContent／OutputContractの黙示的な欠落を400で拒否する。defaultはoffで、現時点では正式機能ではない。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>agentgateway：</strong>LLM test fixtureのLF checkoutを修正。正式版はv1.8.1のままで、runtime変更はない。</li><li><strong>Agent Router：</strong>新規mergeは確認できない。PR #3293では、<code>top_k</code>、document block、<code>response_format</code>などが変換で失われる場合の可視化・strict拒否を提案中。PR #3273ではAnthropic <code>thinking</code>をOpenAIの<code>reasoning_effort</code>へ変換する案が更新された。いずれもopen PR。</li><li><strong>goose：</strong>v1.64.0以降の新release・mergeはない。issue #14424は、ACP経由のlocal Ollamaでmodelが対応するthinking effortとUI／readbackが一致しない事例を報告。issue #14406はMCP extension install時に公開source情報を任意表示する案だが、第三者scoreでありsecurity auditではない。</li><li><strong>MCP、A2A、AGENTS.md：</strong>前回以降の仕様・release差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF Technical Committee、project proposals、加入・卒業projectに変更はなく、host projectは10件のままである。新しい認定制度やsecurity advisoryも確認できない。</p><p>公式calendarでは12月21日GMTにSecurity & PrivacyのBest Practices Guide／Checklist、Observability & TraceabilityのLLM Primitives & Protocols、Taxonomy & Landscapeの各会合が予定されている。会合予定は仕様決定ではなく、議事録や成果物が公開された時点で改めて差分を判断する。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p>監視中のPRが示す論点は「API変換を成功扱いする条件」である。HTTP 200でも、clientが要求したdocument、JSON schema、reasoning設定がbackendへ届かなければ意味上の失敗になり得る。変換coverageをfield単位で機械検査し、欠落をmetadataへ残すかstrictに拒否する設計は、Gatewayを単なる互換proxyから契約検証点へ変える。一方、LF固定のような地味なbuild修正は、そのcoverage tableとfixtureをOS横断で信頼するための土台になる。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>現時点で未統合PRをproduction前提にしてはいけない。ただし自社PoCでは先行して、provider変換前後のrequestを比較し、fieldを次の三分類で台帳化できる。</p><ul><li><strong>Hint：</strong>temperatureやcache hintなど、品質・費用へ影響する値。</li><li><strong>Content：</strong>document、image、system reminderなどmodel入力そのもの。</li><li><strong>OutputContract：</strong>JSON schemaやtool制約などclientが期待する応答形。</li></ul><p>ContentとOutputContractの欠落は警告だけで継続せず、canary環境ではfail closedにする。ACP／local modelでは設定値、実際のHTTP payload、stream内reasoning、readbackの4点を比較し、「UIでhighを選んだ」ことと「providerがhighで実行した」ことを分けて記録する。golden fixtureはLFへ正規化し、Windows runnerも含めて同一結果になるか確認する。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>Agent Router PR #3293のmerge可否、default mode、性能負荷、欠落field taxonomy。</li><li>Anthropic thinkingとOpenAI reasoning effortの変換規則、model別対応差。</li><li>goose issue #14424のmodel capability discoveryとACP readback修正。</li><li>MCP extensionのsource transparencyをsecurity判定と誤認させないUI設計。</li><li>agentgateway v1.8.1以降の正式releaseとfixture coverage。</li><li>AAIF Security、Observability、Taxonomy会合の議事録・成果物。</li><li>MCP、A2A、AGENTS.md、gooseの次期releaseとsecurity advisory。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "agentgateway: check out LLM test fixtures with LF line endings",
+        "url": "https://github.com/agentgateway/agentgateway/commit/a0979709c08b4ff96189133945c02fb0b03e8c35"
+      },
+      {
+        "name": "Agent Router PR #3293: report or reject dropped translation fields",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3293"
+      },
+      {
+        "name": "Agent Router PR #3273: map Anthropic thinking to reasoning_effort",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3273"
+      },
+      {
+        "name": "goose issue #14424: ACP and local Ollama thinking effort mismatch",
+        "url": "https://github.com/aaif-goose/goose/issues/14424"
+      },
+      {
+        "name": "goose issue #14406: optional source transparency information",
+        "url": "https://github.com/aaif-goose/goose/issues/14406"
+      },
+      {
+        "name": "AAIF Working Groups calendar",
+        "url": "https://aaif.io/working-groups/calendar"
+      },
+      {
+        "name": "AAIF Observability & Traceability Working Group",
+        "url": "https://aaif.io/working-groups/observability-traceability"
+      },
+      {
+        "name": "AAIF Security & Privacy Working Group",
+        "url": "https://aaif.io/working-groups/security-privacy"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF Project Proposals",
+        "url": "https://github.com/aaif/project-proposals"
+      },
+      {
+        "name": "MCP repository",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol"
+      },
+      {
+        "name": "A2A repository",
+        "url": "https://github.com/a2aproject/A2A"
+      },
+      {
+        "name": "AGENTS.md repository",
+        "url": "https://github.com/agentsmd/agents.md"
+      }
+    ]
+  },
+  {
     "date": "2026-12-20",
     "level": "MEDIUM",
     "tags": [
