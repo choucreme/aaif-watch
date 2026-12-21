@@ -1,6 +1,98 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-22",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "Security",
+      "MCP",
+      "A2A"
+    ],
+    "title": "Bedrock Converseを直結、traceメモリを削減",
+    "summary": "Agent Router mainがAWS SDK経路とmodel追跡を拡張。A2Aでは安全な再試行が仕様候補へ。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>Agent Router mainに、AWS SDKのBedrock Converse／ConverseStreamをnative ingressとして受ける実装、Bedrock adaptive thinkingの互換修正、実際に選択されたmodel名のrequest段階での記録、trace入力の二重copyを避ける修正が同日に統合された。MCP公式のExtension Support MatrixにはClaude CodeのEvents対応が追記され、A2Aでは副作用を伴う処理を安全に再試行するidempotency key案が新規提案された。</p><p><strong>分析：</strong>本日の共通点は、Agent通信を「変換して届かせる」だけでなく、元protocolを保った経路、実際に選択したmodel、再試行時の同一性を運用証拠として残すことにある。ただしAgent Routerの変更はmain段階、A2A案と新規AAIF project proposalは審議前であり、正式release・仕様・採択済みprojectとして扱ってはならない。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p>Agent Router commit <code>f26be96</code>は、AWS SDK clientが<code>/aws-bedrock/model/{modelId}/converse</code>または<code>converse-stream</code>をGatewayへ直接送れるnative ingressを追加した。Bedrock runtime向けではrequest bodyを変換せず、upstream pathだけを書き換える。model IDを<code>x-ai-eg-model</code>へ設定するため、既存のroute match、model override、fallback、load balancingを使える。AWSBedrock、AWSAnthropic、AWSOpenAI backend以外は422で拒否し、usageは通常responseまたはevent streamのmetadataからmetrics／traceへ記録する。</p><p>同日のtracing修正は、sampled spanの<code>input.value</code>用にprompt body全体を文字列copyしていた処理を、既存bufferを参照するStringViewへ変更した。commit記載の1000並行benchmarkでは、extproc最大memoryがstreamingで20 GiBから16.3 GiB、non-streamingで13.8 GiBから12.4 GiBへ低下した。入力をtraceへ記録するprivacy設定自体を変えるものではなく、同じpayloadの二重保持を減らす性能修正である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>Agent Router：</strong>Bedrock Converse native ingressに加え、Claude Code等が送る<code>adaptive</code> thinkingをBedrock OpenAI互換endpoint向けの<code>enabled</code>へ変換する修正を統合。13 modelでadaptive拒否／enabled受理を確認したとしている。<code>model_name_override</code>をrequest phaseでdynamic metadataへ出すため、失敗responseやcost未設定時も、fallback先へ実際に送ったmodelをaccess logへ残せる。model IDと表示名を分離する<code>modelDisplayName</code>も追加された。いずれもv1.3.0後のmain差分である。</li><li><strong>MCP：</strong>公式Extension Support MatrixでClaude CodeのEventsをPoll／push対応と記録。public betaはv2.1.345以降、確認されたpackageは<code>events/poll</code>と<code>events/stream</code>を実装し、webhook subscriptionは未対応。protocol revisionや正式releaseの変更ではない。</li><li><strong>A2A：</strong>issue #2693で、<code>message/send</code>等へcaller単位のoptional idempotency keyを付け、timeout後のretryでAgentや課金・メール送信を二重実行しない案が提示された。最低24時間保持、同じkeyで異なるpayloadは拒否する案だが、未採択である。</li><li><strong>goose：</strong>新release・main mergeは確認できない。ACPのfile editを標準<code>ToolCallContent::Diff</code>として通知し、Zed等でnative diffを表示可能にするissue #14447がopenとなった。</li><li><strong>agentgateway、AGENTS.md：</strong>前回レポート以降の新規release・実装差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF project-proposalsにInformational Value Protocol（IVP）のSandbox提案 #85が新規提出された。人／Agentの情報提供、artifact lineage、経済的assertionを閉じたJSON schemaで交換し、stdio MCP bindingとPython SDKを持つ実験projectである。提案者自身が、TC sponsor、外部adoption、独立security audit、A2A mappingは未確認または未実装と明記している。これは加入決定ではなく、以後の審査対象である。</p><p>AAIF Technical Committee、既存10 projectの加入・卒業、認定、security advisoryには新しい確定変更を確認できない。AAIF公式blogは、Agentが大量の実装を進めても、設計判断の理由を他Agentへ渡せなければ人間がcoordination bottleneckとして残ると指摘し、business constraintを定めるpolicyは人間の管理領域に残す実践を紹介した。これは正式policyではないが、Working Groupのobservability、attestation、human controlを運用へ落とす具体例になる。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p>第一の流れは<strong>native protocol ingress</strong>である。AWS ConverseをOpenAI形式へ一度変換せず、bodyを保ったままGatewayのrouting、認証、fallback、metricsへ接続することで、SDK互換性と統制点を両立する。第二は<strong>実効状態の観測</strong>で、requested modelだけでなくoverride／fallback後のmodelをrequest時点で記録する。第三は<strong>副作用を伴うAgent処理のsafe retry</strong>であり、A2Aのidempotency案はnetwork timeoutを二重実行へ変えないための標準化候補である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>Bedrock経路のPoCでは、通常／streaming、inference profile ARNやaliasに含まれるencoded slash、fallback、retry、422拒否、SigV4再署名を確認する。特にEnvoy Gateway既定ではencoded slashがredirectされるため、<code>UnescapeAndForward</code>または<code>KeepUnchanged</code>の選択とsecurity影響を明示する。event stream内のexception frameがHTTP 200のまま通過し、metrics／traceで成功扱いになり得る既知制限も、application-level error検知で補う必要がある。</p><p>observabilityでは<code>requested_model</code>、<code>backend_name</code>、<code>model_name_override</code>、retry回数、idempotency key、最終task IDを一つのtraceへ束縛する。prompt記録を有効にする場合、今回のmemory削減を機密情報のredactionと混同せず、<code>HideInputs</code>等のprivacy設定を別途検証する。A2A retryは同一caller・同一payloadで同じtask IDへ収束し、payload差分と期限切れkeyを拒否する試験を追加する。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>Bedrock Converse、tracing memory、model metadataを収録するAgent Router次期releaseとupgrade note。</li><li>encoded slash、event-stream exception、oversized tool schemaに対するBedrock経路の失敗判定。</li><li>A2A idempotency keyの格納場所、retention、caller binding、TCK追加。</li><li>MCP Streamable HTTPでnon-SSE responseや即時EOFがreconnect stormを起こすissue #3673。</li><li>Claude Code Eventsのwebhook対応と、MCP extension matrixの実装証拠更新。</li><li>goose ACP structured diff issue #14447の実装・client interoperability。</li><li>IVP proposal #85のTC sponsor、Sandbox採択、独立実装、security review。</li><li>AAIF TC、Working Groups、認定、加入・卒業project、security advisoryの正式発表。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Agent Router: add native AWS Bedrock Converse ingress",
+        "url": "https://github.com/theagentrouter/agent-router/commit/f26be96b1032dc1a870edc587054be66eac3a693"
+      },
+      {
+        "name": "Agent Router: avoid copying request body into span input.value",
+        "url": "https://github.com/theagentrouter/agent-router/commit/3db4707523635605ce51d85a7c5cc36099f50061"
+      },
+      {
+        "name": "Agent Router: enable thinking for Bedrock adaptive requests",
+        "url": "https://github.com/theagentrouter/agent-router/commit/24633983f720b487e98d92077ca0ef9ad5acb8a8"
+      },
+      {
+        "name": "Agent Router: emit model_name_override from request phase",
+        "url": "https://github.com/theagentrouter/agent-router/commit/ea09f1001dcb044c2c5623f847ae89467052f85a"
+      },
+      {
+        "name": "Agent Router: add per-model display names",
+        "url": "https://github.com/theagentrouter/agent-router/commit/95686ffac9bdcdd19253e2c8ba6842d838322ce4"
+      },
+      {
+        "name": "MCP: mark Claude Code Events support in extension matrix",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/43e2083f8df5ee10b3d07ead4b63a358d4b84200"
+      },
+      {
+        "name": "A2A issue #2693: idempotency keys for safe retries",
+        "url": "https://github.com/a2aproject/A2A/issues/2693"
+      },
+      {
+        "name": "goose issue #14447: standard ACP Diff blocks for file edits",
+        "url": "https://github.com/aaif-goose/goose/issues/14447"
+      },
+      {
+        "name": "AAIF proposal #85: Informational Value Protocol",
+        "url": "https://github.com/aaif/project-proposals/issues/85"
+      },
+      {
+        "name": "AAIF blog: James Ward stopped writing code. He is still the bottleneck",
+        "url": "https://aaif.io/blog/james-ward-stopped-writing-code-he-s-still-the-bottleneck"
+      },
+      {
+        "name": "MCP issue #3673: Content-Type check and EOF backoff on GET SSE",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/issues/3673"
+      },
+      {
+        "name": "Agent Router v1.3.0 release notes",
+        "url": "https://theagentrouter.ai/release-notes/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-21",
     "level": "LOW",
     "tags": [
