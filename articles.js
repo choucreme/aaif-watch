@@ -1,6 +1,106 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-23",
+    "level": "MEDIUM",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
+    ],
+    "title": "Extension serverをmTLS化、schema失敗を明示",
+    "summary": "Agent Routerが制御面通信を暗号化。agentgatewayは構造化出力の失敗をclientへ保持する。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認済み事実：</strong>Agent Router mainは、controllerとEnvoy Gateway間のextension serverを任意でTLS／mTLS化し、証明書を再起動なしでreloadできるようにした。agentgateway mainは、providerが返す<code>schema_enforcement_failed</code>を成功終了へ変換せず、OpenAI Chat Completions／Responsesの失敗としてclientへ伝える実装を統合した。MCPではcontribution文書を現行policyへ揃える更新、A2Aでは冪等key案の分散実装条件に関する議論が進んだ。</p><p><strong>分析：</strong>本日の共通項は、Agent基盤の「制御面を暗号化する」「構造化出力の失敗を成功に見せない」「retryの所有権をfencingする」という失敗境界の明確化である。ただし主要変更はmain段階、A2Aはissue上の提案であり、正式release・採択済み仕様としては扱わない。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p>Agent Router commit <code>13cf7d5</code>はextension serverへserver TLSとclient証明書検証を追加した。HelmではSecretをmountし、client CAを指定するとmTLSとなる。最小TLS 1.2、gRPC用ALPN、cert-manager等が更新したserver証明書・key・client CAのhandshake単位reloadを実装し、更新失敗時は直前の有効設定を継続する。KubernetesのgRPC probeがTLSを使えないためhealth checkは別のplaintext portへ分離される。併せてOpenSSF Scorecard公開commitはworkflow tokenを既定read-onlyへ絞り、不要なpackages／id-token write権限を除いた。</p><p>agentgateway commit <code>d9bd5de</code>はAnthropicの<code>schema_enforcement_failed</code>を内部StopReasonへ保持し、Responsesでは<code>failed</code>＋error、Chat Completionsではerror eventまたはHTTP 400として返す。未完成JSONを通常のfinish reasonへ畳み込まず、response prompt guardもerror responseには再適用しない。課金・利用量のlogは元responseから保持するため、clientの失敗判定と運用会計を両立する。Claude Opus 5.6のcatalog登録も同commitに含まれる。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>commit <code>5f5e486</code>でREADME／CONTRIBUTINGを現行policyへ整合。通常PRでbug、editorial、example、schemaの非挙動変更、testを扱え、normativeなprotocol変更はWG LeadまたはCore MaintainerがSEP queueへ入れること、sponsorship前のdraft PRを許すことを明文化した。新policyではなく手順の明確化である。token pass-through issue #3413では、同一projectでもdomain名でなくaudience／protected resourceを基準に判断すべきとの議論が更新された。</li><li><strong>goose：</strong>commit <code>2c15ebd</code>でGitHub updaterがinstall後のrestart要求と失敗通知を表示する。model buttonにはprovider表示も追加。release最新はv1.64.0のままで、これらは未収録。権限設定自己書換えissue #14479はmaintainerが脆弱性としては採らず、必要ならgoose／ACP／tool executionを外部sandboxへ置くべきとしてcloseした。</li><li><strong>Agent Router：</strong>TLS／mTLSとScorecard hardeningはv1.3.0後のmain差分。既定はplaintextのままのopt-inである。</li><li><strong>agentgateway：</strong>schema failure処理とOpus 5.6はv1.8.1後、v1.9.0-alpha.1後のmain差分である。</li><li><strong>A2A：</strong>protocol release差分はない。idempotency key案 #2693では、lease更新だけではprocess pause後の二重実行を防げず、再取得ごとに変わるfencing tokenとatomic bindを使い、bind成功前にAgentを起動しない案まで具体化した。</li><li><strong>AGENTS.md：</strong>前回以降のcommit／release差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>確認済み事実：</strong>AAIF project proposal #85のInformational Value Protocol（IVP）はopenのまま、記録したevidenceと、それを組織判断に使うauthorityを分離する責任仕様の協働案が議論された。ContextForge proposal #39は「Under Review」で、registry・discovery・governanceを担い、agentgatewayをruntime connectivity、Agent RouterをEnvoy系routingと位置付ける差別化説明が追加された。いずれもTC採択、加入、卒業を意味しない。</p><p>AAIF公式calendarでは12月22日にAttestation &amp; Evidence、Accuracy &amp; Reliability、Security &amp; Privacy、23日にAgentic Commerceの会合が掲載されている。TC、Working Group成果物、認定、security advisory、新規project加入・卒業について、前回レポート以降の正式発表は確認できない。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p>第一は<strong>Agent control planeのzero-trust化</strong>で、data planeの外側にあるextension gRPCも証明書検証とrotation対象になる。第二は<strong>semantic failureのtransport保存</strong>で、HTTP 200や通常finishへ丸めず、schema不一致をmachine-readable errorとして端から端まで運ぶ。第三は<strong>retry ownership</strong>で、keyの重複検査だけでなく、lease喪失後の古いworkerをfencingし、task IDとのbindをatomicにする方向へ進んでいる。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>Agent RouterのPoCでは、server-only TLSとmTLSを分け、正しいclient証明書、未提示、別CA、期限切れ、CA rotation、壊れたSecret更新を試す。新規接続が新証明書へ切り替わる一方、reload失敗時はlast-known-goodが使われることをlogとmetricで確認する。plaintext health portはService／NetworkPolicyでprobe元だけへ閉じ、業務trafficを受けないことを検証する。</p><p>agentgatewayでは、schema違反をresponse failure率へ計上しつつ、usage／costを欠落させないdashboardを作る。stream途中のerrorで<code>[DONE]</code>が来ない場合もclientが完了扱いしないこと、prompt guardがerror本文を書き換えないことを試験する。A2A retryは、同一caller・同一payload、異なるpayload、lease切れ、worker pause、atomic bind失敗をfault injectionし、二重の外部副作用が0件であることをrelease gateに置く。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>Agent Router TLS／mTLSとScorecard hardeningを収録する次期release、upgrade note、既定値変更。</li><li>health用plaintext portのNetworkPolicy例と、証明書reload失敗metric。</li><li>agentgateway schema failure処理のstable release収録とprovider間互換性。</li><li>A2A idempotency proposalの正式extension／spec化、fencing token、TCK追加。</li><li>MCPのtoken audience解釈、SEP queue、2027年3月30日releaseへ入るnormative変更。</li><li>goose updater通知のrelease収録と、外部sandboxを前提としたpermission設計文書。</li><li>IVP #85、ContextForge #39のTC sponsor／review結果。新規加入が確定した場合は監視対象へ追加する。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Agent Router: support TLS and mutual TLS for extension server",
+        "url": "https://github.com/theagentrouter/agent-router/commit/13cf7d5a38830e4399017a6a1360310ca833b12f"
+      },
+      {
+        "name": "Agent Router: publish OpenSSF Scorecard results",
+        "url": "https://github.com/theagentrouter/agent-router/commit/82b909cf4f416a9afac0795a52ca75b7d5cb44a7"
+      },
+      {
+        "name": "agentgateway: add Claude Opus 5.6 and handle schema enforcement failures",
+        "url": "https://github.com/agentgateway/agentgateway/commit/d9bd5decb9fb2fe79ec5f36293b08e072a828b39"
+      },
+      {
+        "name": "MCP: reconcile contribution docs with current policy",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/commit/5f5e4866c9c211552904c14ea60fe2b33dd83a31"
+      },
+      {
+        "name": "MCP issue #3413: access token audience and pass-through",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/issues/3413"
+      },
+      {
+        "name": "goose: GitHub updater restart and failure notices",
+        "url": "https://github.com/aaif-goose/goose/commit/2c15ebd09365436b0e81a1d482f0e9bfef1708f8"
+      },
+      {
+        "name": "goose: show provider display name on model button",
+        "url": "https://github.com/aaif-goose/goose/commit/5e5728c80f64f8e89188adf3be82a3765d0f0f6f"
+      },
+      {
+        "name": "goose issue #14479: permission.yaml self-modification discussion",
+        "url": "https://github.com/aaif-goose/goose/issues/14479"
+      },
+      {
+        "name": "A2A issue #2693: idempotency keys for safe retries",
+        "url": "https://github.com/a2aproject/A2A/issues/2693"
+      },
+      {
+        "name": "AAIF proposal #85: Informational Value Protocol",
+        "url": "https://github.com/aaif/project-proposals/issues/85"
+      },
+      {
+        "name": "AAIF proposal #39: ContextForge Hosted Project Application",
+        "url": "https://github.com/aaif/project-proposals/issues/39"
+      },
+      {
+        "name": "AAIF Working Groups calendar",
+        "url": "https://aaif.io/working-groups/calendar"
+      },
+      {
+        "name": "agentgateway releases",
+        "url": "https://github.com/agentgateway/agentgateway/releases"
+      },
+      {
+        "name": "goose releases",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      }
+    ]
+  },
+  {
     "date": "2026-12-22",
     "level": "MEDIUM",
     "tags": [
