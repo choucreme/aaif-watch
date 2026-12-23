@@ -1,6 +1,154 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-24",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "Security",
+      "MCP",
+      "A2A"
+    ],
+    "title": "拒否応答を構造化、実行の成否を明確に",
+    "summary": "agentgatewayが拒否応答を拡張。OpenEnvとOpenSandboxも失敗を判別しやすくした。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認範囲：</strong>12月23日版以降、24日朝（日本時間）まで。agentgatewayのガードレール拒否応答、OpenEnvの実行前検証、OpenSandboxのストリーム終了判定にmainの更新があった。goose 1.65.0は公開準備中で、MCPの仕様提案やgooseのA2A受信案も未採択・未リリースとして扱う。</p><p><strong>分析：</strong>拒否・起動前不合格・途中切断を同じ「失敗」にまとめず、呼び出し元が次の行動を選べる情報を返す変更が目立つ。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>agentgateway：</strong>PR #5112をmainへ統合。ガードレールの拒否本文にCEL式 <code>bodyExpression</code> を指定し、判定結果を基にクライアント向けのJSONなどを生成できる。従来は固定文言か、ストリーミングと相性の悪い汎用変換を組み合わせる必要があった。静的な <code>message</code> との併用は不可で、式の評価に失敗しても元の拒否応答を返す。拒否を成功へ変える機能ではない。別のPR #5110は、構造化出力の検証に失敗した非ストリーミング応答をログへ記録する際にも、応答側のガードを適用する修正案。まだ未マージで、ストリーミングのログ設計は別論点である。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>goose：</strong>mainで1.65.0へバージョン更新。公開用PR #14506はテスト段階で、リリース一覧で確認できた正式版は1.64.0。候補にはMCPのリソース・プロンプト一覧のページ送りと、起動単位のMCPランチャーログが含まれる。A2Aサーバーとして依頼を受ける #14492 は別の設計案で、外向きの呼び出しは対象外。</li><li><strong>MCP：</strong>新しい仕様リリースは確認できない。SEP-3681は、一覧取得時と呼び出し時で定義が変わった場合に備え、ツール等の定義を識別する <code>versionTag</code> を提案。SEP-3676の型付きツール結果の統一、SEP-3570のTasks本体昇格も審議中。</li><li><strong>Agent Router：</strong>新しい正式版は確認できず、公式ノートはv1.3.0。issue #3353ではMistralの出力長上限による停止が、変換先で通常完了と扱われるとの報告が出た。修正済みではない。</li><li><strong>A2A：</strong>正式仕様のリリース差分は確認できない。再開したRESTストリームでは初回のTaskイベントが省略され得ることを明記するPR #2591が未マージ。同一接続での再開と再取得を区別する論点になる。</li><li><strong>AGENTS.md：</strong>形式の変更は確認できない。公開サイトのクリップボード操作に失敗した場合、選択可能なMarkdownを提示するPR #276は未マージ。</li><li><strong>OpenEnv：</strong>PR #1700をmainへ統合。静的検証でCPU・メモリ・ディスクとエピソードの制限時間を別個に記録し、ポリシーの時間上限を越えるとHarborの試行を起動しない。宣言値を記録する検査であり、実測の負荷試験ではない。</li><li><strong>OpenSandbox：</strong>C# SDKは隔離実行のストリームが終端イベントなしで切れた場合に例外を返すようmainで修正。Go SDKは送信ポリシー更新時に既存接続の切断を要求するオプションを追加（テンプレート型では無視される）。12月20日公開の1.3.2-rc.1は今回の差分より前で、SDK配布は安定版で行う方針。</li><li><strong>Agent Skills／Open Responses：</strong>新しい正式仕様の公開は確認できない。自動検出を避けた評価ベースラインの文書案（#734）と、日付付きOpenAPIの互換性チェックを強める案（#99）を確認。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>AAIF：</strong>新規申請のEntente Protocol（#86）は、組織をまたぐエージェント間の合意に目的・データ範囲・人による承認条件を記録し、A2A拡張とMCPツールの両方に載せる構想。提出者による提案で、AAIFへの加入やA2Aでの採択を示すものではない。Technical Committee、Working Groupsの公開情報、AAIF・Linux Foundationの告知では新規加入・卒業、認定の新たな正式発表は確認できなかった。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>APIの互換性は、同じJSONを返すことだけでは測れない。拒否理由が途中の変換で消えないこと、MCPツールが利用者の確認時から変わっていないこと、ストリーム切断が終了と混同されないことまで含め、呼び出し前後の挙動をテストする必要がある。SEP-3681はそのうち「確認した定義と実行時の定義が一致するか」を扱う提案である。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>ゲートウェイでは拒否コードと利用者向けの説明を分け、公開本文には入力内容や内部判定の詳細を含めない。固定本文、構造化本文、CEL評価失敗を通常応答とストリーミングで確認し、ログにも機微なデータが残らないか確認する。評価・実行基盤では、時間上限超過による未起動、終端なし切断、正常終了を別指標にする。異常終了は成功率や学習用データに混ぜず、外部への書き込みを伴うタスクは結果が不明なまま自動再試行しない。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>goose 1.65.0の正式タグと成果物、A2A受信案の認可・承認設計。</li><li>agentgateway #5110の統合とログ対策の対象、OpenEnvとOpenSandboxの正式版への収録。</li><li>MCP SEP-3681の互換性判定と更新時の挙動、A2A #2591の決着。</li><li>Entente #86のTC審査と、AAIFの正式な採択・オンボーディング発表。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "agentgateway PR #5112：拒否応答のbodyExpression",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5112"
+      },
+      {
+        "name": "agentgateway PR #5110：スキーマ失敗時のログ保護案",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5110"
+      },
+      {
+        "name": "agentgateway Releases",
+        "url": "https://github.com/agentgateway/agentgateway/releases"
+      },
+      {
+        "name": "goose PR #14506：v1.65.0リリース準備",
+        "url": "https://github.com/aaif-goose/goose/pull/14506"
+      },
+      {
+        "name": "goose Releases",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "goose #14492：A2A受信設計案",
+        "url": "https://github.com/aaif-goose/goose/issues/14492"
+      },
+      {
+        "name": "MCP SEP-3681：プリミティブのバージョンタグ",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3681"
+      },
+      {
+        "name": "MCP SEP-3676：型付きツール結果",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3676"
+      },
+      {
+        "name": "MCP SEP-3570：Tasksの本体昇格案",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3570"
+      },
+      {
+        "name": "MCP Releases",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      },
+      {
+        "name": "Agent Router #3353：出力長上限の停止理由",
+        "url": "https://github.com/theagentrouter/agent-router/issues/3353"
+      },
+      {
+        "name": "Agent Router Release Notes",
+        "url": "https://theagentrouter.ai/release-notes/"
+      },
+      {
+        "name": "A2A PR #2591：RESTストリーム再開",
+        "url": "https://github.com/a2aproject/A2A/pull/2591"
+      },
+      {
+        "name": "A2A Releases",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "AGENTS.md PR #276：コピー操作の代替表示",
+        "url": "https://github.com/agentsmd/agents.md/pull/276"
+      },
+      {
+        "name": "OpenEnv PR #1700：リソースと時間上限の静的検証",
+        "url": "https://github.com/openenv/OpenEnv/pull/1700"
+      },
+      {
+        "name": "OpenSandbox PR #3893：C#の途中切断検知",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/3893"
+      },
+      {
+        "name": "OpenSandbox PR #3548：Go SDKのdropEstablished",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/3548"
+      },
+      {
+        "name": "OpenSandbox Releases",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases"
+      },
+      {
+        "name": "Agent Skills PR #734：評価ベースライン",
+        "url": "https://github.com/agentskills/agentskills/pull/734"
+      },
+      {
+        "name": "Open Responses PR #99：OpenAPI互換性検査",
+        "url": "https://github.com/openresponses/openresponses/pull/99"
+      },
+      {
+        "name": "AAIF Project Proposal #86：Entente Protocol",
+        "url": "https://github.com/aaif/project-proposals/issues/86"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF Working Groups Calendar",
+        "url": "https://aaif.io/working-groups/calendar"
+      },
+      {
+        "name": "Linux Foundation：AGNTCon + MCPCon",
+        "url": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-23",
     "level": "MEDIUM",
     "tags": [
