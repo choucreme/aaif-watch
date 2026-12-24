@@ -1,6 +1,150 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-25",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "Security",
+      "MCP",
+      "A2A"
+    ],
+    "title": "OpenEnv 1.2.0、評価と実行の状態を明確に",
+    "summary": "OpenEnvが評価前検査を正式収録。OpenSandbox RCとgooseも実行管理を更新。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認した差分：</strong>12月24日版以降、OpenEnv 1.2.0が正式公開され、前回は開発ブランチの変更だった実行前検査を収録した。OpenSandboxは1.3.2-rc.2を公開。gooseでは外部エージェントを扱うACPの実行経路を分離する変更がmainに入った。正式版、リリース候補、未配布の変更を区別して読む必要がある。</p><p><strong>分析：</strong>共通点は、実行前の前提と実行後の状態を、推測ではなく個別の信号で確認できるようにしたこと。評価基盤ではトークン内訳と実行可否が、運用基盤ではキャンセルと承認状態が主な改善点になる。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenEnv 1.2.0（12月24日公開）：</strong>評価の実行前にCPU・メモリ・ディスクの宣言値を記録し、制限時間が選択したポリシーの上限を超える試行はHarborで起動しない。宣言値は実行中の使用量を保証しない。Capture ProxyはResponses APIの通常JSONと最終SSEイベントの両方で、キャッシュ済み入力トークンと推論トークンの内訳を保持する。合計トークン数は変えないため、コスト分析では内訳の欠落と実際のゼロを区別できる。KernRLでは標準出力だけで合否を判断しないよう改めたが、評価対象と採点の完全な分離は別課題。</p><p><strong>OpenSandbox 1.3.2-rc.2（12月24日公開）：</strong>Fast Sandboxの対応テンプレートでPVCを永続ボリュームとして扱う機能と、フォアグラウンド実行を接続断でキャンセルする任意設定が入った。作成時の既定送信ポリシーを維持するため、ポリシー全体を置き換える旧PUT経路は廃止され、実行時の変更は差分APIに移る。RCの配布はイメージのみで、CLI・SDKパッケージは安定版待ち。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>goose：</strong>ACPエージェントをモデルプロバイダーとして扱わず、独自のステップ列で実行するPR #14351をmainへ統合。ターン取消時に<code>session/cancel</code>を送り、未回答の承認カードを取り下げる。中断された送信済み入力を次回に自動再送しない。1.65.0の公開PRはまだ開いており、この変更が正式版に含まれるとは確認していない。</li><li><strong>MCP：</strong>Pythonサーバー入門（#3685）がサンプルと揃い、出力スキーマ、構造化結果、ツール注釈を説明するようになった。対象は2026-07-28版とドラフトの文書で、プロトコル改訂ではない。</li><li><strong>agentgateway：</strong>HBONEメトリクス試験のポート競合対策はmain入り。開いたMCPセッションにも認可取り消しが反映されることをHTTP・SSE両経路で検証するPR #5117は未マージの回帰試験で、本番機能追加ではない。</li><li><strong>A2A：</strong>正式仕様の新リリースは確認できない。既存ストリームに権限取り消しをいつ適用するかはissue #2617で引き続き議論中であり、仕様変更としては扱わない。</li><li><strong>Agent Router：</strong>新しい正式版やmain差分は確認できない。コスト計測の実装・レビュー担当を募るissue #3330が更新された。プロジェクト側の議論で、AAIFの新しいWG発足ではない。</li><li><strong>AGENTS.md：</strong>公式リポジトリに新しい重要差分は確認できない。<strong>Agent Skills／Open Responses：</strong>インストール済みスキルの版識別メタデータ案と、SSEイベント名の適合性検証案を確認したが、正式仕様の変更ではない。</li><li><strong>OpenSandboxのmain：</strong>RC公開後、<code>execd</code>のライフサイクルフックの状態を、ログを読まずに取得する読み取り専用API（#4049）を統合。起動状態や連続失敗を返すが、フックのコマンド・出力は返さない。アクセストークンの検証は維持される。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p>AAIFのTechnical Committee、Working Groupsカレンダー、公式ニュース、提案リポジトリを確認した。前回以降、新規加入・卒業、新たな採択、認定・イベントの正式発表は確認できなかった。Entente Protocol #86は引き続き申請段階。Linux Foundationが案内する次回の北米AGNTCon + MCPConは、既報どおり2027年4月28〜29日にサンフランシスコで予定されている。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>監視対象をHTTP成功率から、利用量の内訳、エージェントの取消状態、サンドボックスの起動状態へ広げると、障害時の判断がしやすい。例えば接続断はキャンセル要求の契機であって、外部操作が取り消された証拠ではない。ゲートウェイの認可変更についても、更新が受理された時点と、既存セッションで実際に拒否された時点を分けて記録したい。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>OpenEnvの更新時は同じ評価入力をJSON・SSEで流し、内訳の欠落や二重計上がないか確認する。OpenSandboxのRCは検証環境で試し、旧PUTの利用箇所を洗い出す。PVC利用では再開後のデータの永続性と、接続断時のプロセス終了を別々に確認する。gooseでは取消後に承認カードが残らないことを確かめ、外部書き込みを伴う処理は、確定状態を照会できるまで自動再送しない。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.2安定版の配布と、実行取消・永続ボリューム・フック状態APIの収録範囲。</li><li>goose 1.65.0の正式公開と、ACP変更が最初に収録される版。</li><li>agentgatewayの既存セッション向け認可回帰試験、A2Aの既存ストリームに対する失効方針。</li><li>Ententeの審査結果と、AAIFの正式な追加プロジェクト・認定告知。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "OpenEnv v1.2.0 正式リリース",
+        "url": "https://github.com/openenv/OpenEnv/releases/tag/v1.2.0"
+      },
+      {
+        "name": "OpenEnv #1700：リソースと時間上限",
+        "url": "https://github.com/openenv/OpenEnv/pull/1700"
+      },
+      {
+        "name": "OpenEnv #1881：トークン内訳の保持",
+        "url": "https://github.com/openenv/OpenEnv/pull/1881"
+      },
+      {
+        "name": "OpenEnv #1863：KernRL評価の修正",
+        "url": "https://github.com/openenv/OpenEnv/pull/1863"
+      },
+      {
+        "name": "OpenSandbox 1.3.2-rc.2",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.2-rc.2"
+      },
+      {
+        "name": "OpenSandbox #4049：ライフサイクル状態",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4049"
+      },
+      {
+        "name": "goose #14351：ACPの実行経路分離",
+        "url": "https://github.com/aaif-goose/goose/pull/14351"
+      },
+      {
+        "name": "goose #14506：1.65.0リリース準備",
+        "url": "https://github.com/aaif-goose/goose/pull/14506"
+      },
+      {
+        "name": "goose Releases",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "MCP #3685：Pythonサーバーの入門文書",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3685"
+      },
+      {
+        "name": "MCP Releases",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      },
+      {
+        "name": "agentgateway #5120：HBONEの試験修正",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5120"
+      },
+      {
+        "name": "agentgateway #5117：セッションの認可回帰試験",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5117"
+      },
+      {
+        "name": "A2A #2617：ストリームのアクセス失効",
+        "url": "https://github.com/a2aproject/A2A/issues/2617"
+      },
+      {
+        "name": "A2A Releases",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "Agent Router #3330：コスト計測",
+        "url": "https://github.com/theagentrouter/agent-router/issues/3330"
+      },
+      {
+        "name": "Agent Router Release Notes",
+        "url": "https://theagentrouter.ai/release-notes/"
+      },
+      {
+        "name": "AGENTS.md 公式リポジトリ",
+        "url": "https://github.com/agentsmd/agents.md"
+      },
+      {
+        "name": "Agent Skills #727：版識別の提案",
+        "url": "https://github.com/agentskills/agentskills/issues/727"
+      },
+      {
+        "name": "Open Responses #103：SSEの適合性",
+        "url": "https://github.com/openresponses/openresponses/pull/103"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://aaif.io/tc"
+      },
+      {
+        "name": "AAIF Working Groups Calendar",
+        "url": "https://aaif.io/working-groups/calendar"
+      },
+      {
+        "name": "AAIF公式ニュース",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "AAIF #86：Ententeのプロジェクト申請",
+        "url": "https://github.com/aaif/project-proposals/issues/86"
+      },
+      {
+        "name": "Linux Foundation：AGNTCon + MCPCon",
+        "url": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-24",
     "level": "MEDIUM",
     "tags": [
