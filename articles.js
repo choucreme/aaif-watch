@@ -1,6 +1,158 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-26",
+    "level": "MEDIUM",
+    "tags": [
+      "MCP",
+      "Operations",
+      "Security",
+      "A2A"
+    ],
+    "title": "MCPドラフトを整合、接続と認証の失敗を明確に",
+    "summary": "MCPは定義の食い違いを修正。OpenSandboxは接続解放と認証エラー処理を改善。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認した差分：</strong>12月25日版以降、主要な正式リリースの更新は少なく、MCPのドラフトと運営文書、OpenSandboxの開発ブランチに実質的な変更があった。Agent Routerでは再現性を改善する設定修正が入り、複数レプリカでの相互運用試験は提案段階にある。</p><p><strong>分析：</strong>今日の共通点は、入力形式の差、接続終了、認証エラーを曖昧な失敗として残さないこと。利用中のリリースに含まれる変更かを確かめたうえで、検証項目に落とし込む。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>MCP：</strong>PR #3687はドラフトのJSON SchemaをTypeScript定義に揃えた。フォーム回答では小数、汎用JSON値では小数と<code>null</code>を受理する。従来は同じデータが、参照する定義によって受理・拒否に分かれ得た。これに加え、ツールがエラーを返した場合の出力スキーマ適用と、リソーステンプレート一覧の変更通知を明確にした。新しい正式プロトコル版の公開ではない。PR #3688の複数往復要求の再試行、空フォーム、相対<code>$ref</code>の説明も既存要件の明確化である。</p><p><strong>OpenSandbox：</strong>PR #4172は、クライアントが正常に切断した後に残るHTTP/2のクライアント側・上流側接続を解放する。回帰試験ではソケット状態とファイル記述子を確認しており、長時間稼働で接続が積み上がらないかを見られる。Go SDKのPR #4145は、組み込みの準備確認が401／403を受けた場合、タイムアウトまで待たず元のエラーを返す。429や一部の5xx、カスタムヘルスチェックとは区別する。いずれもmainの変更で、12月24日公開の1.3.2-rc.2に入った変更ではない。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>goose：</strong>1.65.0の正式公開は確認できなかった。夏時間の切替後に、再起動までスケジュール済みレシピが1時間ずれるとの報告（#14553）が出た。再現条件・修正は未確定。</li><li><strong>agentgateway：</strong>旧Istio向けに<code>GatewayClass.status.supportedFeatures</code>を省略する案（#5122）はマージされず終了。関連issueでは旧版への対応を行わず更新を勧めている。Helmのオプションが提供されたわけではない。</li><li><strong>Agent Router：</strong>InferencePoolの例は、移動するイメージタグからv1.1.0へ固定し、endpoint pickerの設定を<code>llm-d.ai/v1</code>に合わせた（#3377）。実装本体の新しい正式版ではない。旧・新MCPの変換、承認の取り消し、レプリカ間のセッション継続を確かめるE2E試験案（#3382）は未マージ。</li><li><strong>A2A：</strong>正式版の更新は確認できない。開いたストリームへのアクセス失効を配信直前に判定する案が#2617に追記されたが、採択済み要件ではない。</li><li><strong>AGENTS.md：</strong>仕様・正式版の重要な差分は確認できない。</li><li><strong>OpenEnv：</strong>正式版1.2.0から新しいリリースは確認できない。並行起動時のコンテナ名衝突への修正案（#1975）は未マージ。</li><li><strong>Agent Skills／Open Responses：</strong>Agent Skillsでは<code>allowed-tools</code>の構文とMCP間の可搬性を明確化する文書案（#721）が更新された。Open Responsesでは新しい正式版や重要な実装差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>MCP Governance WG：</strong>憲章を既存ルールに合わせた（#3662）。Governance本文の改定はWGの勧告を受けてLead Maintainerが改定手続きに載せる。他の重要なポリシー変更はWGがProcess SEPを後援しCore Maintainersが投票する。今回の更新は手順の新設ではなく、変更の種類ごとに既存の承認経路を読み分けられるようにしたもの。AAIF本体のTechnical Committee、Working Groups、提案一覧・公式告知では、前回以降の加入・卒業・新規採択、イベントや認定の新発表は確認できなかった。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>相互運用試験には正常系の形式一致だけでなく、仕様どおりの境界値、セッション途中の権限変更、切断後の資源回収が必要になる。特にMCPの通知がリソース本体とテンプレートの双方を対象とするなら、キャッシュを別々に持つクライアントでは、どの一覧を更新するかも実装上の確認点になる。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>MCPのドラフトを先行検証しているチームは、小数を含むフォーム回答、<code>null</code>の設定値、ツールエラーを同じフィクスチャからSDKとJSON Schema検証器に通し、結果を突き合わせる。OpenSandboxの検証環境では正常切断後の接続数・ファイル記述子数の基準値への復帰を監視し、準備確認の401／403と一時的な429／5xxを異なるクラスで集計する。gooseの定時処理を夏時間のある地域で使う場合は、予定時刻と実発火時刻を別々に記録すると報告の影響を切り分けやすい。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>MCPドラフト修正の次期仕様・SDKへの収録と、古い検証器との挙動差。</li><li>OpenSandboxの接続解放・認証エラー処理が入る最初の正式版。</li><li>Agent Routerの複数レプリカE2E試験と、A2Aの既存ストリームへの失効規則。</li><li>goose 1.65.0の配布とタイムゾーン報告、AAIFの正式な加入・認定告知。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "MCP #3687：ドラフトJSON Schemaの整合",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3687"
+      },
+      {
+        "name": "MCP #3688：再試行・空フォーム・相対参照の説明",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3688"
+      },
+      {
+        "name": "MCP #3662：Governance WG憲章",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3662"
+      },
+      {
+        "name": "MCP Releases",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      },
+      {
+        "name": "OpenSandbox #4172：HTTP/2接続解放",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4172"
+      },
+      {
+        "name": "OpenSandbox #4145：準備確認の認証エラー",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4145"
+      },
+      {
+        "name": "OpenSandbox Releases",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases"
+      },
+      {
+        "name": "goose Releases",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "goose #14553：夏時間切替時のスケジュール報告",
+        "url": "https://github.com/aaif-goose/goose/issues/14553"
+      },
+      {
+        "name": "agentgateway #5122：旧Istio向けオプション案",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5122"
+      },
+      {
+        "name": "agentgateway #5081：互換性の扱い",
+        "url": "https://github.com/agentgateway/agentgateway/issues/5081"
+      },
+      {
+        "name": "Agent Router #3377：InferencePool例の再現性",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3377"
+      },
+      {
+        "name": "Agent Router #3382：複数レプリカのE2E試験案",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3382"
+      },
+      {
+        "name": "Agent Router Release Notes",
+        "url": "https://theagentrouter.ai/release-notes/"
+      },
+      {
+        "name": "A2A #2617：ストリームへのアクセス失効",
+        "url": "https://github.com/a2aproject/A2A/issues/2617"
+      },
+      {
+        "name": "A2A Releases",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "AGENTS.md公式GitHub",
+        "url": "https://github.com/agentsmd/agents.md"
+      },
+      {
+        "name": "OpenEnv Releases",
+        "url": "https://github.com/openenv/OpenEnv/releases"
+      },
+      {
+        "name": "OpenEnv #1975：並行起動のコンテナ名修正案",
+        "url": "https://github.com/openenv/OpenEnv/pull/1975"
+      },
+      {
+        "name": "Agent Skills #721：allowed-toolsの文書案",
+        "url": "https://github.com/agentskills/agentskills/pull/721"
+      },
+      {
+        "name": "Open Responses公式GitHub",
+        "url": "https://github.com/openresponses/openresponses"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF Working Groups Calendar",
+        "url": "https://aaif.io/working-groups/calendar"
+      },
+      {
+        "name": "AAIF Project Proposals",
+        "url": "https://github.com/aaif/project-proposals/issues"
+      },
+      {
+        "name": "AAIF Projects",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF公式ニュース",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "Linux Foundation：AGNTCon + MCPCon",
+        "url": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-25",
     "level": "MEDIUM",
     "tags": [
