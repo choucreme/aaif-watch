@@ -1,6 +1,158 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-27",
+    "level": "MEDIUM",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
+    ],
+    "title": "OpenSandbox、接続トークンの平文保存を廃止へ",
+    "summary": "Kubernetes向け認証移行がmainに。MCPはAppsのv2 SDK文書を更新。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認した差分：</strong>12月26日版以降、主要な正式リリースの更新は確認できなかった。大きな変更はOpenSandboxのKubernetes向け認証情報の保存方式で、<code>main</code>に統合された。MCPはAppsの入門文書をv2 SDKへ更新し、Agent RouterはCIの依存を更新した。いずれも正式版の配布とは区別する。</p><p><strong>分析：</strong>今回の優先事項は、機能追加よりも移行時に接続を維持できるかどうか。認証情報を保存しない方式に替えても、発行側と検証側が異なる世代で動く時間帯があるため、鍵の準備、更新順、旧環境の扱いを運用手順に含めたい。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox #4224：</strong>KubernetesのBatchSandbox／AgentSandboxで、接続用のBearerトークンをCRやPodの注釈に平文で保存する方式をやめる。新方式ではCRに方式と鍵IDだけを記録し、Lifecycle ServerとIngress Gatewayが共有鍵とリソースの識別情報を使い、標準のHMACで必要時にトークンを導出する。新方式の設定が不正な場合は接続を許可しない。既存CRの旧注釈は移行互換のため読み続けるので、更新だけで過去の平文トークンが消えるわけではない。</p><p>新規に<code>secureAccess</code>を有効にするには両コンポーネントに鍵の設定が必要。上流PRでは<strong>Ingress Gatewayを先に、Lifecycle Serverを後に</strong>更新する手順を示している。PythonとGoでの照合テストは報告されているが、PRに実KubernetesクラスタでのE2E実施は記載されていない。公開済みの1.3.2-rc.2より後の変更で、安定版への収録は未確認。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>OpenSandbox：</strong>Go SDKに<code>GetLifecycleStatus</code>を追加（#4203）。準備確認が成功しても<code>preStart</code>が実行中の場合があるため、初期化の成否や定期フックの結果を別途取得できる。従来の準備確認の意味は変わらない。</li><li><strong>MCP：</strong>MCP Appsチュートリアルをv2 SDKに更新（#3699）。古いガイドや拡張ページも修正された（#3696）。プロトコル版の改訂ではない。AIによる呼び出しの監査文脈を<code>_meta</code>に載せるSEP-2817はマージされず終了した。</li><li><strong>agentgateway：</strong>受信JWTをAWS STSで資格情報に交換し、呼び出し元ごとのAWSセッションで署名する案（#5131）が提出された。別のPR #5127は利用可能なバックエンドがない場合の再試行を提案している。いずれも未マージで、正式版の挙動は変わっていない。</li><li><strong>Agent Router：</strong>Envoy Gateway v1.9.4からv1.9.5への変更（#3373）はビルド・試験ワークフローのみ。製品版の依存変更やデプロイ済み環境の更新ではない。</li><li><strong>goose：</strong>1.65.0の正式公開は確認できない。読み取り専用の設定ディレクトリでパニックを防ぐPR #14564と、定期ジョブの非ASCII名を扱うPR #14569を確認した。配布版の修正としては扱わない。</li><li><strong>A2A：</strong>正式仕様の新リリースは確認できない。TaskStatusに、実際に提供したスキルを示す案（#2670）は議論段階。</li><li><strong>AGENTS.md／Open Responses：</strong>重要な仕様・正式版の差分は確認できない。<strong>OpenEnv：</strong>中断されたセッション初期化でクライアントを閉じる案（#2008）が未マージ。<strong>Agent Skills：</strong>参照バリデーターがチェックする範囲を説明する文書案（#718）が更新された。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p>AAIFのTechnical Committee、Working Groups、公式ニュースとプロジェクト一覧に、新たな加入・卒業・認定・イベント発表は確認できない。既存のAgent Action Capsule申請（#80）では、技術的に判定を再現できる記録と、その操作を組織が実際に認可した証拠は別であるとの議論が進んだ。申請は開いたままで、採択や監視対象の追加を意味しない。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>接続できたこと、初期化が終わったこと、操作が認可されたことは別の状態である。OpenSandboxの鍵移行とフック状態APIは、この違いを管理しやすくする。ゲートウェイが呼び出し元ごとの資格情報を扱う案も、ゲートウェイ自体の権限と利用者の権限を運用上分ける方向にあるが、現時点では提案として評価する。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>OpenSandboxの先行検証は新旧サンドボックスを混在させ、Ingress先行更新後に既存・新規の接続が成立するかを確認する。鍵の世代切替は接続エラーを世代別に観測し、旧注釈を持つリソースは別途棚卸しする。業務処理を開始する条件に初期化フックの完了が必要なら、ポートの応答だけで代用しない。古いexecdで状態APIが使えない場合の扱いも決めておく。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandboxの認証移行とGo SDKの状態APIを収録する最初の公開版、実クラスタでのローリング更新結果。</li><li>goose 1.65.0の正式配布と、agentgatewayのAWS認証・再試行案の審査。</li><li>MCP Appsのv2文書に対応するサンプル、A2Aのスキル実績案、AAIFの採択・認定告知。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "OpenSandbox #4224：Kubernetesの接続認証移行",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4224"
+      },
+      {
+        "name": "OpenSandbox #4203：Go SDKのフック状態",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4203"
+      },
+      {
+        "name": "OpenSandbox Releases",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases"
+      },
+      {
+        "name": "MCP #3699：Appsチュートリアル",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3699"
+      },
+      {
+        "name": "MCP #3696：ガイド・拡張文書",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3696"
+      },
+      {
+        "name": "MCP #2817：呼び出し監査コンテキスト",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2817"
+      },
+      {
+        "name": "MCP Releases",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      },
+      {
+        "name": "agentgateway #5131：AWS Web Identity案",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5131"
+      },
+      {
+        "name": "agentgateway #5127：バックエンド選択の再試行案",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5127"
+      },
+      {
+        "name": "agentgateway Releases",
+        "url": "https://github.com/agentgateway/agentgateway/releases"
+      },
+      {
+        "name": "Agent Router #3373：CIの依存更新",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3373/files"
+      },
+      {
+        "name": "Agent Router Release Notes",
+        "url": "https://theagentrouter.ai/release-notes/"
+      },
+      {
+        "name": "goose #14564：読み取り専用設定",
+        "url": "https://github.com/aaif-goose/goose/pull/14564"
+      },
+      {
+        "name": "goose #14569：定期ジョブの名前",
+        "url": "https://github.com/aaif-goose/goose/pull/14569"
+      },
+      {
+        "name": "goose Releases",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "A2A #2670：スキルの実績",
+        "url": "https://github.com/a2aproject/A2A/issues/2670"
+      },
+      {
+        "name": "A2A Releases",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "AGENTS.md公式GitHub",
+        "url": "https://github.com/agentsmd/agents.md"
+      },
+      {
+        "name": "OpenEnv #2008：初期化中断時の解放",
+        "url": "https://github.com/openenv/OpenEnv/pull/2008"
+      },
+      {
+        "name": "Agent Skills #718：参照バリデーター",
+        "url": "https://github.com/agentskills/agentskills/pull/718"
+      },
+      {
+        "name": "Open Responses公式GitHub",
+        "url": "https://github.com/openresponses/openresponses"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://aaif.io/tc"
+      },
+      {
+        "name": "AAIF Working Groups Calendar",
+        "url": "https://aaif.io/working-groups/calendar"
+      },
+      {
+        "name": "AAIF公式ニュース",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF #80：Agent Action Capsule申請",
+        "url": "https://github.com/aaif/project-proposals/issues/80"
+      },
+      {
+        "name": "Linux Foundation：AGNTCon + MCPCon",
+        "url": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-26",
     "level": "MEDIUM",
     "tags": [
