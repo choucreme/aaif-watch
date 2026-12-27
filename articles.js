@@ -1,6 +1,138 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-28",
+    "level": "MEDIUM",
+    "tags": [
+      "Security",
+      "Operations",
+      "MCP",
+      "A2A"
+    ],
+    "title": "OpenSandbox候補版を公開、AAIFはリソース発見を解説",
+    "summary": "認証移行がrc.3に収録。AAIFはMCP・A2A・Skillsの動的発見を紹介。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認した差分：</strong>12月27日版で開発ブランチへの統合を伝えたOpenSandboxのKubernetes認証移行が、1.3.2-rc.3の公開イメージに入った。AAIF公式ブログはAgentic Resource Discovery（ARD）を解説した。確認範囲では、主要な正式版・正式仕様の更新は少なく、候補版、文書、未マージ案件が中心だった。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox 1.3.2-rc.3：</strong>rc.2との差分として、BatchSandbox／AgentSandboxの接続トークンをCR・Podの注釈に平文で保存しない方式と、Fast Sandboxの期限付き接続エンドポイントが収録された。旧注釈はローリング更新中も読み取れる一方、新規のKubernetes <code>secureAccess</code> は署名鍵を設定しないと作成が拒否される。移行はIngress Gatewayを先に、Lifecycle Serverを後に更新する。今回配布されたのはイメージのみ。Go SDKのライフサイクル状態取得など、リリースノートに掲載されたパッケージ側の変更は1.3.2安定版で配布予定で、rc.3だけでSDKも更新されたわけではない。</p><p><strong>AAIF公式ブログ：</strong>12月27日付の記事は、事前設定していないMCPサーバー、Skill、A2Aエージェントを共通の検索サービスで見つける例を示した。ARDが扱うのはリソースの記述と検索で、MCPやA2Aの呼び出しを置き換えない。見つかったSkillの発行元と内容を署名で確認する例や、依頼元の権限が委任先に引き継がれない例も紹介している。これは技術解説であり、AAIFへの採択やMCP・A2Aの仕様改訂ではない。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>#3701がマージ。TypeScriptサーバー入門を実サンプルに揃え、出力スキーマ・構造化結果・失敗時のツールエラー・タイムアウトを例示した。サンプル要件はNode.js 24とTypeScript SDK 2.0以上。プロトコルの要件変更ではない。#3703ではクライアントがツールを必要時に発見できるかを伝える能力通知が提案された。</li><li><strong>goose：</strong>1.65.0の正式配布は確認できない。#14567は必要になるまでツール定義をモデルに渡さない方式を選択可能にするPRで、未マージ。</li><li><strong>agentgateway：</strong>#5135は外部処理による即時応答を、上流の応答待ち中でも優先する修正案。混雑時などに外部制御が要求した中断を反映するための変更で、未マージ。</li><li><strong>Agent Router：</strong>#3398でMCPプロキシのJSON／SSE変換時に応答が途中で切れるケースが報告された。修正版の配布は未確認。</li><li><strong>A2A：</strong>新しい正式仕様は確認できない。#1987では、初回要求が受理されたか不明な状況でも二重実行せず再試行するための要件を引き続き整理している。</li><li><strong>AGENTS.md／Open Responses：</strong>重要な仕様・正式版の差分は確認できなかった。<strong>OpenEnv：</strong>#2011は評価用の正解判定（oracle）の宣言欠落をスキップではなく失敗にする修正案。<strong>Agent Skills：</strong>#755は同梱スクリプトを実行する際の作業ディレクトリを明確化する文書案。いずれも未マージ。</li><li><strong>OpenSandbox：</strong>候補版公開後、CLI側でサーバーの最小値である60秒を下回る有限の既定タイムアウトを設定時に拒否する#4232がマージされた。既存設定の自動修正や、rc.3で配布されたCLIの変更ではない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p>AAIF公式一覧とGitHub organizationには引き続き10プロジェクトが掲載されている。Technical Committee、project proposals、公式ニュースで新規採択・卒業、規程改定、新規認定を確認できなかった。Security &amp; Privacy WGのチェックリスト定例は12月29日03:00 JST、APAC会合は同日11:00 JSTの予定で、会合予定は成果物の公開を意味しない。Observability &amp; Traceability WGにも新たな標準の公開は確認できなかった。MCPのSEP-3602は保護対象のサーバーエンドポイントにHTTPSを求める明文化案で、適合試験とマージを待つ段階。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>ARDは外部リソースの発見、MCP #3703とgooseの案は接続先や実行環境で使うツールの絞り込みに関わる。どちらも事前にすべて列挙する必要を減らせるが、検索結果・ツール名・署名の確認だけでは操作を許可できない。検索結果の採否、実行主体の認証、操作の認可を別々に扱えば、候補が変わっても運用ルールを保ちやすい。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>OpenSandboxの先行検証では、旧・新サンドボックスを混在させ、Ingress先行更新後の既存接続と新規作成を別々に観測する。鍵未設定による作成拒否を正常な防御動作として、設定済み環境の認証失敗とは分けて集計する。リソース発見のPoCは承認済みの読み取り専用サービスから始め、発見した候補、採否、その理由、委任後のタスク状態を同じトレースで追えるようにする。資格情報やツールの応答本文はそのまま記録しない。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.2の安定版とパッケージ配布、旧トークン注釈の廃止時期。</li><li>ARDの実装間で署名検証や許可判断がどう扱われるか。MCPの能力通知・HTTPS明文化、A2Aの安全な再試行の採否。</li><li>agentgatewayの即時応答とAgent RouterのSSE互換性の修正、AAIF WGの公開成果物・適合試験・認定の更新。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "OpenSandbox 1.3.2-rc.3：公式リリース",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.2-rc.3"
+      },
+      {
+        "name": "OpenSandbox #4224：認証移行と更新順",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4224"
+      },
+      {
+        "name": "AAIF公式ブログ：ARD解説",
+        "url": "https://aaif.io/blog/ard-explained-through-gotham"
+      },
+      {
+        "name": "MCP #3701：TypeScriptサーバー入門",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3701"
+      },
+      {
+        "name": "MCP SEP-3602：保護エンドポイントのHTTPS",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3602"
+      },
+      {
+        "name": "MCP #3703：段階的なツール発見",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/issues/3703"
+      },
+      {
+        "name": "goose：公式リリース",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "goose #14567：ツール定義の遅延展開",
+        "url": "https://github.com/aaif-goose/goose/pull/14567"
+      },
+      {
+        "name": "agentgateway #5135：外部処理の即時応答",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5135"
+      },
+      {
+        "name": "Agent Router #3398：MCPプロキシの応答",
+        "url": "https://github.com/theagentrouter/agent-router/issues/3398"
+      },
+      {
+        "name": "A2A #1987：安全な再試行",
+        "url": "https://github.com/a2aproject/A2A/issues/1987"
+      },
+      {
+        "name": "OpenSandbox #4232：CLIの既定タイムアウト",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4232"
+      },
+      {
+        "name": "OpenEnv #2011：評価判定",
+        "url": "https://github.com/openenv/OpenEnv/pull/2011"
+      },
+      {
+        "name": "Agent Skills #755：作業ディレクトリ",
+        "url": "https://github.com/agentskills/agentskills/pull/755"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF GitHub organization",
+        "url": "https://github.com/aaif"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF Project Proposals",
+        "url": "https://github.com/aaif/project-proposals/issues"
+      },
+      {
+        "name": "AAIF公式ニュース・認定",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "AAIF Security & Privacy WG",
+        "url": "https://aaif.io/working-groups/security-privacy"
+      },
+      {
+        "name": "AAIF Observability & Traceability WG",
+        "url": "https://aaif.io/working-groups/observability-traceability"
+      },
+      {
+        "name": "Linux Foundation：AGNTCon + MCPCon",
+        "url": "https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-first-keynote-speakers-for-agntcon-mcpcon-north-america-2027"
+      }
+    ]
+  },
+  {
     "date": "2026-12-27",
     "level": "MEDIUM",
     "tags": [
