@@ -1,6 +1,142 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-29",
+    "level": "MEDIUM",
+    "tags": [
+      "A2A",
+      "MCP",
+      "Operations",
+      "Security"
+    ],
+    "title": "A2Aの再試行が仕様案に、Beevibeが加入申請",
+    "summary": "A2Aは二重実行の防止を提案。agentgatewayは名前空間をまたぐルートを厳格化。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>事実：</strong>12月28日版以降、確認範囲では主要な正式版の更新は少なかった。一方、A2Aは再試行時の重複排除を仕様案と適合試験案に落とし込み、MCPは切断後のツール呼び出しを無条件で再送しないよう文書を明確にした。agentgatewayのルート検証は開発ブランチに統合済み。いずれも新しい安定版の配布とは区別する。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>A2A：</strong>前回は初回送信の応答が失われた場合の議論を確認した。今回の#2728は、新しいHTTPヘッダーではなく、全バインディングに既にある<code>messageId</code>を使用する。重複排除を実装する場合、認証主体・テナント・操作でIDを区切り、結果を再返却できる期間と、結果が消えても二重実行を防ぐ期間を分ける。保持期間後に履歴が見つからなくても、未実行とは判断しない。対象は通常のSend Messageで、ストリーミング等は対象外。別PR #2727は完了後・処理中の再送と、同じIDで内容を変えた場合の適合試験を提案している。どちらも未マージで、現行SDKに重複排除を期待できる根拠にはならない。</p><p><strong>agentgateway：</strong>#5150が<code>main</code>に入り、Serviceを親とするルートを、そのServiceまたは対応するGatewayの名前空間からの登録に限定した。同じServiceを複数Gatewayが処理する場合も、許可はGatewayごとに評価する。#5093では旧MCP認証設定と移行先をポリシーのステータスに表示する変更も統合され、設定の棚卸しに使える。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>#3697をマージ。SSE切断時のキャンセルと、再試行する場合の新しいリクエストIDを変更履歴に整理した。副作用のあるツールの無条件再送を求める文言を改めており、新しいプロトコル版ではない。</li><li><strong>goose：</strong>公式リリース欄は引き続き1.64.0が最新。#14621は出力するOpenTelemetryのトレース・メトリクス・ログと、内容の記録設定を説明する未マージの文書案。テレメトリーの属性名を安定APIとはしていない。</li><li><strong>Agent Router：</strong>新たな安定版は確認できない。#3418は新しいMCPから旧形式に戻る際の初期化と、認識できないセッションへの応答を修正する案。#3417は新旧SDKを2レプリカのEnvoy越しに接続し、購読や追加入力を含む変換を検証するテスト案で、全試験の完了や正式対応の宣言ではない。</li><li><strong>OpenSandbox：</strong>リリース欄の最新候補は1.3.2-rc.3のまま。#4053はコンソールにライフサイクル履歴・テナント利用量・リソース推奨を追加し、#4167はDockerのCPU上限設定の丸めを修正した。ともに<code>main</code>で確認した更新。</li><li><strong>OpenEnv：</strong>#1993はセッション全体に致命的な記録エラーがあれば、正常なターンが残っていても学習用変換を拒否する未マージ案。<strong>Agent Skills：</strong>#756は参照パーサーで入れ子のメタデータを保持する修正案。<strong>AGENTS.md／Open Responses：</strong>重要な仕様・正式版の差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p><strong>新規申請：</strong>12月28日、BeevibeがSandbox段階への加入を申請した（#87）。申請によると、自己ホストできる人とエージェントの共同作業基盤で、永続的なエージェントID、共有メモリ、他エージェントへの委任、人へのエスカレーションを扱う。公開申請は審査前を示すNewラベルで、採択済みではない。AAIF公式とGitHubの掲載は10プロジェクトのまま。Technical Committeeの規程変更、新規採択・卒業、Working Groupsの新たな成果物、新規イベント・認定の告知は確認できなかった。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>A2A案が扱うのは、受理済みのメッセージが再送されたときに二度実行しないための契約。MCPの文書は、接続が切れた場合に新しい要求を送れることと、それを安全に再送できることを分けている。いずれでもタイムアウトは「未実行」の証明にならない。操作の結果を照会する手段がない場合、自動再送より確認待ちに回す方が、二重実行を避けやすい。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>PoCでは、読み取り専用の操作と外部状態を書き換える操作を分ける。後者は対象のSDK・サーバーが重複排除を実際に備えているかを確認し、応答が失われた場合の照会手順を決める。監査にはメッセージID、テナント、実行結果への参照を残し、通信成功と処理完了を別々に集計する。agentgatewayの更新前にはService・Gateway・ルートの名前空間を棚卸しし、ステージングで許可されたルートが残り、非許可のルートが拒否されることを確認する。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>A2Aの再試行仕様と適合試験の採否、保持期間をクライアントに知らせる方法、SDK対応。</li><li>agentgatewayのルート検証を収録する配布版、Agent Routerの旧MCP接続修正と複数レプリカ試験、OpenSandbox 1.3.2安定版。</li><li>Beevibeの審査・採択状況とAAIFのWG成果物・認定。正式採択を確認した時点で継続監視に追加する。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "A2A #2728：Send Message重複排除",
+        "url": "https://github.com/a2aproject/A2A/pull/2728"
+      },
+      {
+        "name": "A2A #2727：適合試験案",
+        "url": "https://github.com/a2aproject/A2A/pull/2727"
+      },
+      {
+        "name": "A2A公式リリース",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "MCP #3697：切断時のキャンセルと再試行の文書",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3697"
+      },
+      {
+        "name": "agentgateway #5150：Serviceルート検証",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5150"
+      },
+      {
+        "name": "agentgateway #5093：非推奨設定の可視化",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5093"
+      },
+      {
+        "name": "agentgateway公式リリース",
+        "url": "https://github.com/agentgateway/agentgateway/releases"
+      },
+      {
+        "name": "goose #14621：OpenTelemetry文書",
+        "url": "https://github.com/aaif-goose/goose/pull/14621"
+      },
+      {
+        "name": "goose公式リリース",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "Agent Router #3418：旧MCPへの切替",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3418"
+      },
+      {
+        "name": "Agent Router #3417：2レプリカ試験",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3417"
+      },
+      {
+        "name": "OpenSandbox公式リリース",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases"
+      },
+      {
+        "name": "OpenSandbox #4053：コンソール履歴と利用量",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4053"
+      },
+      {
+        "name": "OpenSandbox #4167：CPU上限の精度",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4167"
+      },
+      {
+        "name": "OpenEnv #1993：学習用データ変換",
+        "url": "https://github.com/openenv/OpenEnv/pull/1993"
+      },
+      {
+        "name": "Agent Skills #756：メタデータの解析",
+        "url": "https://github.com/agentskills/agentskills/pull/756"
+      },
+      {
+        "name": "AAIF #87：Beevibe加入申請",
+        "url": "https://github.com/aaif/project-proposals/issues/87"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF GitHub organization",
+        "url": "https://github.com/aaif"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF Working Groups",
+        "url": "https://aaif.io/working-groups"
+      },
+      {
+        "name": "AAIF公式ニュース・認定",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "Linux Foundation：AGNTCon + MCPCon",
+        "url": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-28",
     "level": "MEDIUM",
     "tags": [
