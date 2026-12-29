@@ -1,6 +1,146 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-30",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "MCP",
+      "Operations",
+      "A2A"
+    ],
+    "title": "OpenSandbox候補版で隔離強化、MCPセッションを利用者に紐付け",
+    "summary": "rc.4は資格情報とDockerボリュームを保護。agentgatewayは更新時の互換性に注意。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>事実：</strong>12月29日版以降、OpenSandbox 1.3.2-rc.4のイメージが公開された。前回のrc.3で扱った接続用トークンとは別に、今回は保存される資格情報とDockerのボリューム境界が主な変更点。agentgatewayではMCPセッションの再開時に利用者を照合する変更が開発ブランチに入った。どちらも新しい安定版の配布とは区別する。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox 1.3.2-rc.4：</strong>OSEP-0040に沿い、鍵を設定した環境ではCredential Vaultのスナップショット内データとPodローカルの保存データを暗号化できる。従来の平文形式は移行用に読み取れるため、導入だけで既存の保存物がすべて暗号化されるわけではない。Fast SandboxはVaultの復元を検証できない場合、ゲストを再開せずに処理を巻き戻す。またDockerの名前付きボリュームでは、サブパスの境界をDockerデーモン側に強制させる。対象となる<code>Volume.pvc.subPath</code>はDocker Engine 26.0／API 1.45未満では拒否される。rc.4はイメージのみ。CLI・SDKなどの1.3.2安定版は準備PR #4355が開いている段階。</p><p><strong>agentgateway：</strong>#5173は、利用者を識別できるAESエンコードのMCPセッションに、開始した利用者を記録して再開時に照合する。すべてのセッションに一律で適用されるわけではない。新形式のセッションを旧レプリカが処理すると404を返し得るとPRに明記されている。#5174ではJWTのメールアドレスが未検証と明示されている場合、デフォルトの利用者識別でメールを使わず<code>sub</code>に切り替える。両方とも<code>main</code>への統合を確認し、配布版への収録は未確認。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>Rubyサーバー入門を公式サンプルに揃える#3712をマージ。構造化結果、ツールエラー、読み取りタイムアウトを示す。Ruby 3.4・Ruby SDK 1.6.0以上はサンプルの要件で、新しいプロトコル版ではない。</li><li><strong>goose：</strong>公式配布は1.64.0が最新。#14639は共有用エクスポートで設定に直書きされた資格情報を除き、完全バックアップと分ける案。まだ未マージで、現在の共有物が自動で安全になるわけではない。</li><li><strong>A2A：</strong>新しい正式版は確認できない。添付ファイル参照を取得・転送する際の検証と資格情報の扱いを記述する#2738は未マージ。前日報告の重複排除案#2728も引き続き開いている。</li><li><strong>Agent Router：</strong>ストリーミング中のツール呼び出しをOpenInferenceのトレースに記録する#3426と、レイテンシーのヒストグラム境界を調整できる#3430が提出された。いずれも未マージ。レビュー担当者の追加は統合済み。</li><li><strong>OpenEnv：</strong>学習タスクの検証に用いるHarborを0.32.0へ更新する#2021が<code>main</code>に統合。現行vLLMと依存関係が競合する場合に、Harborを別環境へ分ける案内も追加した。<strong>Agent Skills：</strong>配布コピーだけで参照ファイルが使えるかを確認する文書案#759は未マージ。<strong>AGENTS.md／Open Responses：</strong>重要な仕様・正式版の差分は確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p>AAIF公式サイトとGitHub organizationでは引き続き10プロジェクトを確認した。前日報告のBeevibeは加入申請であり、採択は確認できない。既存のAgent Action Capsule申請#80には動きがあったが、公開ステータスは引き続きOpen。Technical Committeeの公開リポジトリ、Working Groups、AAIF・Linux Foundationの告知を確認した範囲では、新規採択・卒業、規程変更、新しいイベント・認定の告知は確認できなかった。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>再開可能にするだけでは、障害から安全に戻れるとは限らない。OpenSandboxは保存物を検証してから実行を再開し、agentgatewayは再開要求の利用者を照合する。加えて、Agent Routerの可観測性提案は、通常応答とストリーミングで同じ監査情報が残るかという課題を示している。ツール引数を記録する場合は、監査の利便性と機密情報の混入を分けて評価したい。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>OpenSandboxの先行検証では、Docker APIのバージョンと<code>subPath</code>利用有無を先に棚卸しする。Vaultは新形式・旧形式の復元、鍵切替後の復元、復元不可時に実行が止まることをそれぞれ確認する。agentgatewayは新旧レプリカの混在試験で、同一利用者の再開、別利用者の拒否、旧レプリカへの振り分けで起きる404を分けて観測する。書き込みを伴うツールでは、404だけで未実行と判断して自動再送しない。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandbox 1.3.2安定版の公開とDocker互換性、鍵切替・旧形式の移行手順。</li><li>agentgatewayのセッション変更が入る配布版と混在更新時の推奨手順。Agent Routerのトレース・メトリクス案と記録内容の制御。</li><li>A2Aの添付ファイル保護と重複排除案、Beevibe・Agent Action Capsuleの採否、AAIFのWG成果物と認定。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "OpenSandbox 1.3.2-rc.4：公式リリース",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.2-rc.4"
+      },
+      {
+        "name": "OpenSandbox #4355：安定版の準備",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/4355"
+      },
+      {
+        "name": "agentgateway #5173：MCPセッションの利用者照合",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5173"
+      },
+      {
+        "name": "agentgateway #5174：JWTの利用者識別",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5174"
+      },
+      {
+        "name": "agentgateway公式リリース",
+        "url": "https://github.com/agentgateway/agentgateway/releases"
+      },
+      {
+        "name": "MCP #3712：Rubyサーバー入門",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3712"
+      },
+      {
+        "name": "goose公式リリース",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "goose #14639：共有と完全バックアップの分離",
+        "url": "https://github.com/aaif-goose/goose/pull/14639"
+      },
+      {
+        "name": "A2A公式リリース",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "A2A #2738：添付ファイルの安全性",
+        "url": "https://github.com/a2aproject/A2A/pull/2738"
+      },
+      {
+        "name": "A2A #2728：重複排除案",
+        "url": "https://github.com/a2aproject/A2A/pull/2728"
+      },
+      {
+        "name": "Agent Router #3426：ストリームのトレース",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3426"
+      },
+      {
+        "name": "Agent Router #3430：ヒストグラム設定",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3430"
+      },
+      {
+        "name": "Agent Router #3419：レビュー担当者の追加",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3419"
+      },
+      {
+        "name": "OpenEnv #2021：Harborの更新",
+        "url": "https://github.com/openenv/OpenEnv/pull/2021"
+      },
+      {
+        "name": "Agent Skills #759：配布コピーの検証",
+        "url": "https://github.com/agentskills/agentskills/pull/759"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF GitHub organization",
+        "url": "https://github.com/aaif"
+      },
+      {
+        "name": "AAIF Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "AAIF #87：Beevibe加入申請",
+        "url": "https://github.com/aaif/project-proposals/issues/87"
+      },
+      {
+        "name": "AAIF #80：Agent Action Capsule申請",
+        "url": "https://github.com/aaif/project-proposals/issues/80"
+      },
+      {
+        "name": "AAIF Working Groups",
+        "url": "https://aaif.io/working-groups"
+      },
+      {
+        "name": "AAIF公式ニュース",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "Linux Foundation：AGNTCon + MCPCon",
+        "url": "https://events.linuxfoundation.org/agntcon-mcpcon-north-america/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-29",
     "level": "MEDIUM",
     "tags": [
