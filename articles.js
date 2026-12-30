@@ -1,6 +1,146 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2026-12-31",
+    "level": "HIGH",
+    "tags": [
+      "Security",
+      "MCP",
+      "Operations",
+      "A2A"
+    ],
+    "title": "OpenSandbox 1.3.2とagentgateway 1.9.0が正式公開",
+    "summary": "サンドボックスの隔離とMCPの認証を強化。DockerとKubernetesに更新前の確認事項。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認した差分：</strong>12月30日版以降、OpenSandbox 1.3.2とagentgateway 1.9.0が正式公開された。前回はOpenSandboxの候補版とagentgatewayの開発ブランチで確認していた保護機能が、今回は配布版に入った。どちらも更新前に既存構成を確認すべき変更を含む。MCP、A2A、Agent Routerでは主に提案段階の動きだった。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandbox 1.3.2：</strong>前回のrc.4はイメージのみだったが、安定版ではイメージ、Helmチャート、サーバー、CLI、5言語のSDKが揃った。Credential Vaultの保存時暗号化（鍵設定が必要）、復元を検証できない場合の実行停止、Dockerの名前付きボリュームの隔離修正を収録する。Dockerで<code>Volume.pvc.subPath</code>を使う場合はEngine 26.0／API 1.45以上が必要。旧ネットワークポリシーの置換用PUTも削除された。全SDKでファイル変更の監視、cgroup v2のCPU・メモリ・I/O圧迫指標、前景実行の切断時キャンセルを利用できる。キャンセルはオプトイン。</p><p><strong>agentgateway 1.9.0：</strong>イメージ、Helmチャート、バイナリを公開。Kubernetes上で別の名前空間にあるServiceを選択するMCPターゲットは、デフォルト構成ではService側の<code>ReferenceGrant</code>が必要になった。同じ名前空間のServiceには影響しない。Standaloneでは管理ポートからUIを既定で提供しなくなり、UIは設定を持つGateway側で開く。管理APIまで無効になるわけではない。KubernetesのOIDC対応、モデルAPI変換経路の拡張に加え、前回報告のMCPセッションの利用者照合（#5173）と、未検証メールアドレスを利用者識別に使わない修正（#5174）も収録。リリースノートは6件のセキュリティ勧告を掲載している。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>MCP：</strong>新しい正式版は確認できない。SEP-3681はツールなどの定義に任意の版タグを付け、準備・承認時と実行時の定義差を扱う案。特定の版を指した要求を互換扱いにするか、実行前に拒否するかを整理しており、まだ提案段階。</li><li><strong>goose：</strong>公式リリース欄では1.64.0が最新。レシピが参照する補助ファイルを明示し、読み込む前に承認する#14658は未マージ。<strong>AGENTS.md：</strong>VS Code設定や対応エージェント一覧へのPRはあるが、形式の変更は確認できない。</li><li><strong>A2A：</strong>正式版に差分なし。#2744は完了したタスクに必要な成果物が揃っているかを検証する任意のクライアント試験案。コア適合性スコアや完了ステータスの定義は変更しない。</li><li><strong>Agent Router：</strong>#3448はバックエンド側でMCPセッションが消失した場合、クライアントに500ではなく404を返し、新規セッションの開始を促す修正案。未マージで、処理中だった操作の再送安全性も保証しない。</li><li><strong>OpenEnv：</strong><code>main</code>で既定のイメージ参照をHugging Faceの<code>cr.hf.co</code>に変更。GHCRへの公開は継続し、一部のイメージとコミット単位タグは対象外。HF実行プロバイダーを専用サンドボックスに切り替える修正も統合した。1.2.1は準備中。<strong>Agent Skills／Open Responses：</strong>対応クライアントの掲載案と、推論テキストのストリームイベント対応関係の質問を確認。重要な仕様・正式版の変更はない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p>AAIF公式一覧とGitHub organizationは10プロジェクトのまま。Technical Committeeの既存提案#14は更新され、ワーキンググループ横断で権限委譲、監督、介入手順など組織側の準備を扱う案が公開審議中。採択済みの規程ではない。新規採択・卒業、WGの新たな正式成果物、イベント・認定の新規告知は確認できなかった。Beevibeは引き続き加入申請として扱う。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>ツールの引数が妥当でも、承認時と実行時にツール定義が変われば同じ操作とは限らない。MCPの版タグ案は定義の一致を、A2Aの試験案は完了応答に含まれる成果物の過不足を確認する。どちらも、通信やタスク状態の成功だけで業務上の成功を判断しないための提案だ。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>OpenSandboxはCRD・RBACを先に適用し、Fast Sandbox ControllerとFastletを同時に、続いてIngress Gateway、Server、Egressを更新する順序を公式ノートで確認する。Dockerのサブパス利用、旧PUTを呼ぶ自動化、Vaultの旧形式の復元を事前に検証する。agentgatewayは対象Service側へ必要な<code>ReferenceGrant</code>を先に用意し、更新前後で同じ権限の利用者に見えるツール一覧を比較する。管理UIの経路と、旧・新レプリカ混在時のセッション再開も個別に試す。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>両安定版の移行結果とセキュリティ勧告の適用範囲。agentgatewayで設定再読込中のMCP転送を修正する#5207は、公開ノートに収録記載がなく次の配布版を確認する。</li><li>MCPの版タグとA2Aの成果物試験、Agent Routerのセッション消失通知、OpenEnv 1.2.1の配布。</li><li>Technical Committeeの組織準備提案、Beevibeの採否、AAIFの認定・WG成果物。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "OpenSandbox 1.3.2：公式リリースと更新順",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases/tag/release-1.3.2"
+      },
+      {
+        "name": "agentgateway 1.9.0：公式リリースと移行・勧告",
+        "url": "https://github.com/agentgateway/agentgateway/releases/tag/v1.9.0"
+      },
+      {
+        "name": "agentgateway #5173：MCPセッション",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5173"
+      },
+      {
+        "name": "agentgateway #5207：設定再読込時のMCP転送",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5207"
+      },
+      {
+        "name": "MCP SEP-3681：プリミティブの版タグ",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3681"
+      },
+      {
+        "name": "goose公式リリース",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "goose #14658：補助ファイルの承認",
+        "url": "https://github.com/aaif-goose/goose/pull/14658"
+      },
+      {
+        "name": "AGENTS.md：公開PR",
+        "url": "https://github.com/agentsmd/agents.md/pulls"
+      },
+      {
+        "name": "A2A公式リリース",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "A2A #2744：成果物の適合試験案",
+        "url": "https://github.com/a2aproject/A2A/pull/2744"
+      },
+      {
+        "name": "Agent Router #3448：セッション消失時の応答",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3448"
+      },
+      {
+        "name": "OpenEnv #2026：イメージ参照先変更",
+        "url": "https://github.com/openenv/OpenEnv/pull/2026"
+      },
+      {
+        "name": "OpenEnv #2027：専用サンドボックス",
+        "url": "https://github.com/openenv/OpenEnv/pull/2027"
+      },
+      {
+        "name": "OpenEnv #2015：1.2.1準備",
+        "url": "https://github.com/openenv/OpenEnv/pull/2015"
+      },
+      {
+        "name": "Agent Skills：公開PR",
+        "url": "https://github.com/agentskills/agentskills/pulls"
+      },
+      {
+        "name": "Open Responses #104：推論イベント対応",
+        "url": "https://github.com/openresponses/openresponses/issues/104"
+      },
+      {
+        "name": "Technical Committee #14：組織の準備",
+        "url": "https://github.com/aaif/technical-committee/issues/14"
+      },
+      {
+        "name": "Beevibe加入申請",
+        "url": "https://github.com/aaif/project-proposals/issues/87"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF GitHub organization",
+        "url": "https://github.com/aaif"
+      },
+      {
+        "name": "AAIF Working Groups",
+        "url": "https://aaif.io/working-groups"
+      },
+      {
+        "name": "AAIF公式ニュース",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "AAIF公式イベント",
+        "url": "https://aaif.io/events"
+      },
+      {
+        "name": "Linux Foundation公式発表",
+        "url": "https://www.linuxfoundation.org/press"
+      }
+    ]
+  },
+  {
     "date": "2026-12-30",
     "level": "HIGH",
     "tags": [
