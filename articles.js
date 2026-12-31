@@ -1,6 +1,154 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2027-01-01",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "MCP",
+      "Security",
+      "A2A"
+    ],
+    "title": "OpenEnv 1.2.1公開、キャッシュ効率の測り方",
+    "summary": "OpenEnvの配布と起動を改善。gooseはメモリの並び順を固定。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認した差分：</strong>12月31日版で準備中だったOpenEnv 1.2.1が正式公開された。ほかの主要プロジェクトでは新しい正式版は少なく、gooseのプロンプト安定化、OpenSandboxコンソールの保護、agentgatewayのポリシー適用の修正が開発ブランチに入った。AAIF公式ブログでは、2026年の振り返りとMCPアプリのキャッシュ実測を確認した。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenEnv 1.2.1：</strong>12月31日公開。Harborを使う構成の依存上限と検証用固定版を0.32.0に更新した。イメージの既定参照先はHugging Faceの<code>cr.hf.co</code>となり、既存のGHCR公開は継続する。すべてのイメージ・コミット単位タグが移るわけではない。HFSandboxProviderは共有プールではなく専用サンドボックスで環境サーバーを起動するようになった。学習側とHarbor側で依存が競合する場合、上流の案内に沿って実行環境を分ける。</p><p><strong>AAIF公式ブログ：</strong>12月31日付の年次レビューは、MCP Eventsによるアプリ側からの通知や、gooseなどの目標指向の実行を振り返った。新仕様・新プロジェクトの発表ではない。別の12月29日付技術記事では、LangChainとSpring AIのMCP統合で同じツール定義を再取得していても、プロバイダーのプロンプトキャッシュを使うと、検証した構成内で推定API料金が59.2〜63.0%下がった。216タスクで処理の正しさも確認したが、任意の本番構成で同率の削減を保証するものではない。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>goose：</strong>#14271が<code>main</code>に入り、保存したメモリのカテゴリとタグの出力順を固定した。同じ記憶でも再起動による並び順の変化でプロンプト先頭部分のキャッシュを失う問題を抑える。最新の公式リリースは1.64.0のまま。</li><li><strong>OpenSandbox：</strong>正式版は1.3.2から更新なし。コンソールのシェル接続・状態変更要求にOrigin検証を追加する#3669と、テナント切替時に古い応答や表示を破棄する#3870が<code>main</code>に入った。後者は表示と操作対象の取り違えを減らす変更で、バックエンドの権限検査の代替ではない。</li><li><strong>agentgateway：</strong>1.9.0が最新。ListenerSetに紐付くバックエンドポリシーも適用対象にする#4931が<code>main</code>に統合された。公開済み1.9.0の挙動としては扱わない。</li><li><strong>MCP：</strong>コアの正式版は差分なし。既に12月26日に公開されたInspector 2.21.0のServer Cards対応を公式文書に追記する#3686が審査中。<strong>A2A：</strong>正式版に差分なし。複数の署名を持つAgent Cardの検証を明文化する#2749は文書案。</li><li><strong>Agent Router：</strong>AIGatewayRouteのバックエンド参照上限を下流のHTTPRouteと揃え、設定受付後の反映失敗を早く検知する#3452は未マージ。<strong>AGENTS.md／Agent Skills／Open Responses：</strong>新しい正式仕様・配布版は確認できない。Open Responsesでは適合性サイトのビルド時の資格情報の扱いに関する報告#108が公開されており、修正済みとは確認できない。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p>AAIF公式サイトとGitHubのプロジェクト一覧は10件のまま。Technical Committee、Working Groups、公開加入提案、AAIF・Linux Foundationの告知を確認した範囲では、前回以降の新規採択・卒業、規程変更、新たな認定・イベント告知を確認できなかった。Beevibeは採択ではなく申請として扱う。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>MCPの一覧キャッシュとモデル側のプロンプトキャッシュは別物。前者はツール発見の通信を減らし、後者は同じ入力の先頭部分を再処理するコストを抑える。gooseの並び順固定は後者を安定させる一要素だが、AAIF記事に掲載された削減率は別の構成での測定であり、gooseの性能値ではない。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>読み取り専用の障害調査を題材に、キャッシュ有無で同じタスクを反復する。MCP一覧取得回数、モデル側のキャッシュ作成・読込トークン、正答したタスク当たりの料金を分けて記録し、再起動後も削減が維持されるか確認する。OpenEnvの配布元が変わる場合はレジストリの許可リストとイメージの固定方法を確認する。コンソール更新の検証では、正規のUIからのシェル接続と、テナント切替直後に表示と操作対象が一致することを別々に確認する。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenEnv 1.2.1のレジストリ移行と専用サンドボックスでの起動時間・運用コスト。</li><li>gooseのメモリ順序固定、OpenSandboxコンソールの修正、agentgatewayのListenerSet修正を取り込む配布版。Open Responsesの報告への対応。</li><li>MCP Inspector文書、A2AのAgent Card検証案、Agent Routerの設定上限案、AAIFの採択・認定。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "OpenEnv 1.2.1：公式リリース",
+        "url": "https://github.com/openenv/OpenEnv/releases/tag/v1.2.1"
+      },
+      {
+        "name": "OpenEnv #2021：Harbor更新",
+        "url": "https://github.com/openenv/OpenEnv/pull/2021"
+      },
+      {
+        "name": "OpenEnv #2026：配布元",
+        "url": "https://github.com/openenv/OpenEnv/pull/2026"
+      },
+      {
+        "name": "OpenEnv #2027：実行プロバイダー",
+        "url": "https://github.com/openenv/OpenEnv/pull/2027"
+      },
+      {
+        "name": "AAIF公式ブログ：2026年レビュー",
+        "url": "https://aaif.io/blog/agentic-ai-in-2026-a-year-in-review"
+      },
+      {
+        "name": "AAIF公式ブログ：キャッシュの実測",
+        "url": "https://aaif.io/blog/measuring-prompt-caching-savings-in-mcp-applications"
+      },
+      {
+        "name": "goose #14271：メモリ出力順",
+        "url": "https://github.com/aaif-goose/goose/pull/14271"
+      },
+      {
+        "name": "goose Releases",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "OpenSandbox #3669：コンソールのOrigin検証",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/3669"
+      },
+      {
+        "name": "OpenSandbox #3870：テナント切替時の表示",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/3870"
+      },
+      {
+        "name": "OpenSandbox Releases",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases"
+      },
+      {
+        "name": "agentgateway #4931：ListenerSetポリシー",
+        "url": "https://github.com/agentgateway/agentgateway/pull/4931"
+      },
+      {
+        "name": "agentgateway Releases",
+        "url": "https://github.com/agentgateway/agentgateway/releases"
+      },
+      {
+        "name": "MCP #3686：Inspector文書案",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/3686"
+      },
+      {
+        "name": "MCP Inspector Releases",
+        "url": "https://github.com/modelcontextprotocol/inspector/releases"
+      },
+      {
+        "name": "A2A #2749：Agent Card複数署名の文書案",
+        "url": "https://github.com/a2aproject/A2A/pull/2749"
+      },
+      {
+        "name": "Agent Router #3452：ルート参照上限",
+        "url": "https://github.com/theagentrouter/agent-router/pull/3452"
+      },
+      {
+        "name": "Open Responses #108：公開報告",
+        "url": "https://github.com/openresponses/openresponses/issues/108"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF GitHub",
+        "url": "https://github.com/aaif"
+      },
+      {
+        "name": "Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "Project proposals",
+        "url": "https://github.com/aaif/project-proposals/issues"
+      },
+      {
+        "name": "AAIF Working Groups",
+        "url": "https://aaif.io/working-groups"
+      },
+      {
+        "name": "AAIF公式ニュース",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "AAIF公式イベント",
+        "url": "https://aaif.io/events"
+      },
+      {
+        "name": "Linux Foundation公式発表",
+        "url": "https://www.linuxfoundation.org/press"
+      }
+    ]
+  },
+  {
     "date": "2026-12-31",
     "level": "HIGH",
     "tags": [
