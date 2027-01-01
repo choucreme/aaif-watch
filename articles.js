@@ -1,6 +1,158 @@
 /* Editorial data. Add the newest entry first; each source must point to primary evidence. */
 const ARTICLES = [
   {
+    "date": "2027-01-02",
+    "level": "MEDIUM",
+    "tags": [
+      "Operations",
+      "Security",
+      "MCP",
+      "A2A"
+    ],
+    "title": "OpenSandbox、更新時の待機容量と期限切れ処理を修正",
+    "summary": "PoolとDockerの障害時挙動をmainで改善。Agent Routerは切断時の計測を提案。",
+    "sections": [
+      {
+        "heading": "今日のシグナル",
+        "html": "<p><strong>確認した差分：</strong>1月1日版以降、主要監視先では新しい正式版を確認できなかった。一方で、OpenSandboxの開発ブランチには、更新中に待機Podが減り続ける問題や、Dockerサンドボックスが期限を過ぎても残る問題への修正が入った。Agent Routerでは途中切断したリクエストの使用量を計測する案、Open Responsesでは適合性テスト用サイトのビルドから資格情報を分離する案が公開審議中。統合済みの変更と提案を区別して扱う。</p>"
+      },
+      {
+        "heading": "重要ニュース",
+        "html": "<p><strong>OpenSandboxの待機Pool（#3777）：</strong>ローリング更新で交換先のPodが作れない、または準備に時間がかかるとき、従来は削除済みの分が利用不能枠に反映されず、正常な待機Podを追加で削除し得た。修正後は不足分も更新予算に数え、新規Podの作成に失敗した際は準備済みPodの削除を見送る。更新完了が遅れることと、即時払い出しに必要な待機容量を失うことを分けた変更だ。PRではコントローラー試験を報告しているが、本番の耐障害性を保証するものではない。</p><p><strong>Dockerの期限切れ（#3817）：</strong>期限到来時にコンテナ情報の照会がタイムアウトすると、削除処理の次回試行が登録されず、サンドボックスが残る場合があった。照会タイムアウトを「コンテナがない」と見なさず、元の期限を変えずに既存の再試行経路に乗せる。試験は模擬Dockerを用いたもの。両修正は<code>main</code>にあり、1.3.2以降の正式配布は未確認。</p>"
+      },
+      {
+        "heading": "OSS別アップデート",
+        "html": "<ul><li><strong>OpenSandbox：</strong>新規作成の途中でボリュームのサブパス検証が失敗した場合、その要求で作った管理対象ボリュームを巻き戻す#3815も統合済み。既存ボリュームを一律に削除する変更ではない。</li><li><strong>MCP：</strong>新規正式版なし。SEP-2598は独自トランスポートでもコアのデータモデルと意味を保ち、Tier 1 SDKに公開拡張点を求める案。既存のstdioやStreamable HTTPを置き換えず、採択前。</li><li><strong>AGENTS.md／goose：</strong>AGENTS.mdは対応ツール一覧の提案があるが形式の差分なし。gooseは1.64.0が公式リリース欄の最新。#14671は明示的に添付したファイルの読み取りを当該セッションに限定する案で未マージ。</li><li><strong>agentgateway／A2A：</strong>agentgateway 1.9.0から正式版の差分なし。#5227はMCPの購読・購読解除・補完にも要求段階のガードレールを適用する案。A2Aは正式版の差分なし。<code>messageId</code>による重複排除の仕様案と試験案は引き続き未マージ。</li><li><strong>Agent Router：</strong>正式版の差分なし。#2834はストリーム途中切断で終端通知が来なくても、それまでに取得した使用量などを記録する案。未マージで、上流から報告されなかった使用量まで復元するものではない。</li><li><strong>OpenEnv／Agent Skills／Open Responses：</strong>OpenEnvは1.2.1のまま。Agent Skillsの#772は既存のガバナンスに貢献文書を揃える提案。Open Responsesの#110は、前回報告された資格情報の問題に対し公開HTMLにビルド時の値を渡さない修正と回帰試験を提案。修正の公開は未確認。</li></ul>"
+      },
+      {
+        "heading": "ガバナンスと標準化",
+        "html": "<p>AAIFの公式一覧とGitHub organizationで引き続き10プロジェクトを確認した。Technical Committee、Working Groups、公開加入提案、AAIFとLinux Foundationの告知に、新規採択・卒業、正式な規程変更、イベント・認定の新規告知は確認できなかった。Agent Skills #772は既存ルールと文書の不一致を解消する案で、新しい審査制度の採択ではない。</p>"
+      },
+      {
+        "heading": "技術トレンド",
+        "html": "<p><strong>分析：</strong>更新の成功やクライアントの切断だけでは、実際に確保できる待機容量や発生した費用は分からない。OpenSandboxの修正は不足容量を更新判断に反映し、Agent Router案は正常終了しなかった処理も計測対象にする。正常系の集計に加え、途中失敗で失う容量・残るリソース・把握できないコストを個別に見る必要がある。</p>"
+      },
+      {
+        "heading": "Agentic Opsへの示唆",
+        "html": "<p>隔離した検証環境で、交換Podの準備を遅らせた状態と交換できない状態を分け、更新中の最小Ready数、払い出し待ち、回復時間を測る。Dockerは期限超過した稼働数と削除再試行の成功率を記録し、期限設定だけで回収済みと判断しない。推論は完了と中断を分け、ゲートウェイで観測したトークンを提供側の使用量と照合する。欠測をゼロとして集計しない。</p>"
+      },
+      {
+        "heading": "要ウォッチ項目",
+        "html": "<ul><li>OpenSandboxのPool・期限切れ・ボリューム修正を含む初回配布版と、実環境での回収結果。</li><li>Agent Routerの途中切断メトリクス、Open Responsesの資格情報修正、agentgatewayのMCPガードレール適用範囲。</li><li>MCPのトランスポート拡張、A2Aの重複排除、AAIFの採択と認定。</li></ul>"
+      }
+    ],
+    "sources": [
+      {
+        "name": "OpenSandbox #3777：更新時のPool容量",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/3777"
+      },
+      {
+        "name": "OpenSandbox #3817：Docker期限切れの再試行",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/3817"
+      },
+      {
+        "name": "OpenSandbox #3815：ボリュームの巻き戻し",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/pull/3815"
+      },
+      {
+        "name": "OpenSandbox公式リリース",
+        "url": "https://github.com/opensandbox-group/OpenSandbox/releases"
+      },
+      {
+        "name": "MCP SEP-2598：トランスポート拡張",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/pull/2598"
+      },
+      {
+        "name": "MCP公式リリース",
+        "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases"
+      },
+      {
+        "name": "AGENTS.md #281：対応ツール一覧",
+        "url": "https://github.com/agentsmd/agents.md/pull/281"
+      },
+      {
+        "name": "goose #14671：添付ファイルの読み取り",
+        "url": "https://github.com/aaif-goose/goose/pull/14671"
+      },
+      {
+        "name": "goose公式リリース",
+        "url": "https://github.com/aaif-goose/goose/releases"
+      },
+      {
+        "name": "agentgateway #5227：MCPガードレール",
+        "url": "https://github.com/agentgateway/agentgateway/pull/5227"
+      },
+      {
+        "name": "agentgateway公式リリース",
+        "url": "https://github.com/agentgateway/agentgateway/releases"
+      },
+      {
+        "name": "A2A #2728：重複排除の仕様案",
+        "url": "https://github.com/a2aproject/A2A/pull/2728"
+      },
+      {
+        "name": "A2A #2727：適合試験案",
+        "url": "https://github.com/a2aproject/A2A/pull/2727"
+      },
+      {
+        "name": "A2A公式リリース",
+        "url": "https://github.com/a2aproject/A2A/releases"
+      },
+      {
+        "name": "Agent Router #2834：途中切断の計測",
+        "url": "https://github.com/theagentrouter/agent-router/pull/2834"
+      },
+      {
+        "name": "Agent Router公式リリース",
+        "url": "https://github.com/theagentrouter/agent-router/releases"
+      },
+      {
+        "name": "OpenEnv公式リリース",
+        "url": "https://github.com/openenv/OpenEnv/releases"
+      },
+      {
+        "name": "Agent Skills #772：既存ルールと文書の整合",
+        "url": "https://github.com/agentskills/agentskills/pull/772"
+      },
+      {
+        "name": "Open Responses #110：ビルド時の資格情報対策",
+        "url": "https://github.com/openresponses/openresponses/pull/110"
+      },
+      {
+        "name": "AAIF公式プロジェクト一覧",
+        "url": "https://aaif.io/projects"
+      },
+      {
+        "name": "AAIF GitHub organization",
+        "url": "https://github.com/aaif"
+      },
+      {
+        "name": "Technical Committee",
+        "url": "https://github.com/aaif/technical-committee"
+      },
+      {
+        "name": "Project proposals",
+        "url": "https://github.com/aaif/project-proposals/issues"
+      },
+      {
+        "name": "AAIF Working Groups",
+        "url": "https://aaif.io/working-groups"
+      },
+      {
+        "name": "AAIF公式ニュース",
+        "url": "https://aaif.io/news"
+      },
+      {
+        "name": "AAIF公式イベント",
+        "url": "https://aaif.io/events"
+      },
+      {
+        "name": "Linux Foundation公式発表",
+        "url": "https://www.linuxfoundation.org/press"
+      }
+    ]
+  },
+  {
     "date": "2027-01-01",
     "level": "MEDIUM",
     "tags": [
